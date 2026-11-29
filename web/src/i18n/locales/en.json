@@ -1,5 +1,7 @@
 {
   "translation": {
+    "绕过限速规则": "Bypass rate limits",
+    "开启后，此令牌的模型请求将跳过本站请求次数和并发限制。": "When enabled, model requests using this token bypass this site's request count and concurrency limits.",
     "Responses API 版本（留空使用 v1）": "Responses API version (blank uses v1)",
     "留空使用 v1；旧版接口可填写日期版本": "Leave blank for v1; enter a date version for the legacy API",
     "自动映射 Azure 部署名称": "Automatically map Azure deployment names",

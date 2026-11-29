@@ -27,9 +27,16 @@ type Token struct {
 	AllowIps           *string        `json:"allow_ips" gorm:"default:''"`
 	UsedQuota          int            `json:"used_quota" gorm:"default:0"` // used quota
 	Group              string         `json:"group" gorm:"default:''"`
-	Groups             string         `json:"-" gorm:"type:text"` // ordered multi-group JSON; empty falls back to Group
-	CrossGroupRetry    bool           `json:"cross_group_retry"`  // 跨分组重试，仅auto或多分组有效
+	Groups             string         `json:"-" gorm:"type:text"`          // ordered multi-group JSON; empty falls back to Group
+	CrossGroupRetry    bool           `json:"cross_group_retry"`           // 跨分组重试，仅auto或多分组有效
+	BypassRateLimit    *bool          `json:"bypass_rate_limit,omitempty"` // nil follows the owner's role default
 	DeletedAt          gorm.DeletedAt `gorm:"index"`
+}
+
+// ShouldBypassRateLimit also checks the current owner role, so a saved flag
+// cannot grant the privilege to a non-root user.
+func (token *Token) ShouldBypassRateLimit(role int) bool {
+	return token != nil && role == common.RoleRootUser && (token.BypassRateLimit == nil || *token.BypassRateLimit)
 }
 
 func (token *Token) Clean() {
@@ -367,16 +374,17 @@ func (token *Token) Insert() error {
 func (token *Token) Update() (err error) {
 	defer func() {
 		if shouldUpdateRedis(true, err) {
-			gopool.Go(func() {
-				err := cacheSetToken(*token)
-				if err != nil {
-					common.SysLog("failed to update token cache: " + err.Error())
+			if cacheErr := cacheSetToken(*token); cacheErr != nil {
+				common.SysLog("failed to update token cache: " + cacheErr.Error())
+				// Remove the stale snapshot if refreshing it failed.
+				if deleteErr := cacheDeleteToken(token.Key); deleteErr != nil {
+					err = fmt.Errorf("failed to invalidate token cache: %w", deleteErr)
 				}
-			})
+			}
 		}
 	}()
 	err = DB.Model(token).Select("name", "status", "expired_time", "remain_quota", "unlimited_quota",
-		"model_limits_enabled", "model_limits", "allow_ips", "group", "groups", "cross_group_retry").Updates(token).Error
+		"model_limits_enabled", "model_limits", "allow_ips", "group", "groups", "cross_group_retry", "bypass_rate_limit").Updates(token).Error
 	return err
 }
 

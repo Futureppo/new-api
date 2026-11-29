@@ -16,6 +16,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
+	"github.com/stretchr/testify/require"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -32,11 +33,12 @@ type tokenPageResponse struct {
 }
 
 type tokenResponseItem struct {
-	ID     int      `json:"id"`
-	Name   string   `json:"name"`
-	Key    string   `json:"key"`
-	Status int      `json:"status"`
-	Groups []string `json:"groups"`
+	ID              int      `json:"id"`
+	Name            string   `json:"name"`
+	Key             string   `json:"key"`
+	Status          int      `json:"status"`
+	Groups          []string `json:"groups"`
+	BypassRateLimit bool     `json:"bypass_rate_limit"`
 }
 
 type tokenKeyResponse struct {
@@ -112,6 +114,7 @@ func setupTokenControllerTestDB(t *testing.T) *gorm.DB {
 
 	db := openTokenControllerTestDB(t)
 	migrateTokenControllerTestDB(t, db)
+	require.NoError(t, db.AutoMigrate(&model.User{}))
 	return db
 }
 
@@ -164,6 +167,11 @@ func openTokenControllerExternalDB(t *testing.T, dialect string, dsn string) (*g
 
 func seedToken(t *testing.T, db *gorm.DB, userID int, name string, rawKey string) *model.Token {
 	t.Helper()
+	user := model.User{Id: userID}
+	require.NoError(t, db.Where("id = ?", userID).Attrs(model.User{
+		Username: fmt.Sprintf("token-user-%d", userID), AffCode: fmt.Sprintf("token-%d", userID),
+		Group: "default", Role: common.RoleCommonUser, Status: common.UserStatusEnabled,
+	}).FirstOrCreate(&user).Error)
 
 	token := &model.Token{
 		UserId:         userID,
@@ -320,6 +328,18 @@ func runTokenMigrationCompatibilityTest(t *testing.T, db *gorm.DB, dialect strin
 	var migratedToken model.Token
 	if err := db.First(&migratedToken, "name = ?", "legacy-token").Error; err != nil {
 		t.Fatalf("failed to load migrated token row: %v", err)
+	}
+	require.True(t, db.Migrator().HasColumn(&model.Token{}, "bypass_rate_limit"))
+	require.Nil(t, migratedToken.BypassRateLimit)
+	require.True(t, migratedToken.ShouldBypassRateLimit(common.RoleRootUser))
+	require.False(t, migratedToken.ShouldBypassRateLimit(common.RoleAdminUser))
+	for _, enabled := range []bool{false, true} {
+		migratedToken.BypassRateLimit = common.GetPointer(enabled)
+		require.NoError(t, migratedToken.Update())
+		var reloaded model.Token
+		require.NoError(t, db.First(&reloaded, migratedToken.Id).Error)
+		require.NotNil(t, reloaded.BypassRateLimit)
+		require.Equal(t, enabled, *reloaded.BypassRateLimit)
 	}
 	if migratedToken.Key != legacyKey {
 		t.Fatalf("expected migrated token key %q, got %q", legacyKey, migratedToken.Key)

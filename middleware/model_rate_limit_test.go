@@ -19,7 +19,7 @@ import (
 
 var modelRequestRateLimitTestUserId int64 = 1000
 
-func setupModelRequestRateLimitTest(t *testing.T, group string) (*gin.Engine, int) {
+func setupModelRequestRateLimitTest(t *testing.T, group string, beforeLimit ...gin.HandlerFunc) (*gin.Engine, int) {
 	t.Helper()
 	require.NoError(t, i18n.Init())
 	gin.SetMode(gin.TestMode)
@@ -72,6 +72,7 @@ func setupModelRequestRateLimitTest(t *testing.T, group string) (*gin.Engine, in
 		}
 		c.Next()
 	})
+	router.Use(beforeLimit...)
 	router.Use(ModelRequestRateLimit())
 
 	return router, userId

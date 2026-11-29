@@ -458,6 +458,7 @@ func TokenAuth() func(c *gin.Context) {
 		if err != nil {
 			return
 		}
+		common.SetContextKey(c, constant.ContextKeyTokenBypassRateLimit, token.ShouldBypassRateLimit(userCache.Role))
 		c.Next()
 	}
 }

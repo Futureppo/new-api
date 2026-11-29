@@ -16,6 +16,7 @@ import (
 
 type UserBase struct {
 	Id                     int    `json:"id"`
+	Role                   int    `json:"role"`
 	Group                  string `json:"group"`
 	Email                  string `json:"email"`
 	Quota                  int    `json:"quota"`
@@ -85,18 +86,7 @@ func GetUserCache(userId int) (userCache *UserBase, err error) {
 	}
 
 	// Create cache object from user data
-	userCache = &UserBase{
-		Id:                     user.Id,
-		Group:                  user.Group,
-		Quota:                  user.Quota,
-		Status:                 user.Status,
-		DisableReason:          user.DisableReason,
-		DisableDurationMinutes: user.DisableDurationMinutes,
-		DisableUntil:           user.DisableUntil,
-		Username:               user.Username,
-		Setting:                user.Setting,
-		Email:                  user.Email,
-	}
+	userCache = user.ToBaseUser()
 	if ticket != "" {
 		if err := finishUserCacheFill(*user, ticket); err != nil {
 			common.SysLog("failed to update user status cache: " + err.Error())
@@ -131,7 +121,7 @@ func finishUserCacheFill(user User, ticket string) error {
 		[]string{getUserCacheKey(user.Id), getUserCacheKey(user.Id) + ":fill"},
 		ticket, max(1, common.RedisKeyCacheSeconds()),
 		"Id", user.Id, "Group", user.Group, "Email", user.Email, "Quota", user.Quota,
-		"Status", user.Status, "DisableReason", user.DisableReason,
+		"Role", user.Role, "Status", user.Status, "DisableReason", user.DisableReason,
 		"DisableDurationMinutes", user.DisableDurationMinutes, "DisableUntil", user.DisableUntil,
 		"Username", user.Username, "Setting", user.Setting).Err()
 }
@@ -146,7 +136,7 @@ func cacheGetUserBase(userId int) (*UserBase, error) {
 	if err != nil {
 		return nil, err
 	}
-	if userCache.Id != userId {
+	if userCache.Id != userId || userCache.Role == common.RoleGuestUser || !common.IsValidateRole(userCache.Role) {
 		return nil, fmt.Errorf("incomplete user cache for %d", userId)
 	}
 	return &userCache, nil

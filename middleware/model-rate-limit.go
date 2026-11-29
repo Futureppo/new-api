@@ -363,7 +363,7 @@ func memoryRateLimitHandler(duration int64, totalMaxCount, successMaxCount, conc
 func ModelRequestRateLimit() func(c *gin.Context) {
 	return func(c *gin.Context) {
 		// 在每个请求时检查是否启用限流
-		if !setting.ModelRequestRateLimitEnabled {
+		if !setting.ModelRequestRateLimitEnabled || c.GetBool(string(constant.ContextKeyTokenBypassRateLimit)) {
 			c.Next()
 			return
 		}

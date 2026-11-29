@@ -1,5 +1,7 @@
 {
   "translation": {
+    "绕过限速规则": "Contourner les limites de débit",
+    "开启后，此令牌的模型请求将跳过本站请求次数和并发限制。": "Lorsque cette option est activée, les requêtes de modèles utilisant ce jeton contournent les limites de nombre de requêtes et de simultanéité de ce site.",
     "Responses API 版本（留空使用 v1）": "Version de l’API Responses (v1 si vide)",
     "留空使用 v1；旧版接口可填写日期版本": "Laisser vide pour v1 ; indiquer une version datée pour l’ancienne API",
     "自动映射 Azure 部署名称": "Associer automatiquement les noms de déploiement Azure",

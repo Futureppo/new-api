@@ -24,25 +24,27 @@ type tokenRequest struct {
 
 type tokenResponse struct {
 	*model.Token
-	Groups []string `json:"groups"`
+	Groups          []string `json:"groups"`
+	BypassRateLimit bool     `json:"bypass_rate_limit"`
 }
 
-func buildMaskedTokenResponse(token *model.Token) *tokenResponse {
+func buildMaskedTokenResponse(token *model.Token, ownerRole int) *tokenResponse {
 	if token == nil {
 		return nil
 	}
 	maskedToken := *token
 	maskedToken.Key = token.GetMaskedKey()
 	return &tokenResponse{
-		Token:  &maskedToken,
-		Groups: token.GetGroups(),
+		Token:           &maskedToken,
+		Groups:          token.GetGroups(),
+		BypassRateLimit: token.ShouldBypassRateLimit(ownerRole),
 	}
 }
 
-func buildMaskedTokenResponses(tokens []*model.Token) []*tokenResponse {
+func buildMaskedTokenResponses(tokens []*model.Token, ownerRole int) []*tokenResponse {
 	maskedTokens := make([]*tokenResponse, 0, len(tokens))
 	for _, token := range tokens {
-		maskedTokens = append(maskedTokens, buildMaskedTokenResponse(token))
+		maskedTokens = append(maskedTokens, buildMaskedTokenResponse(token, ownerRole))
 	}
 	return maskedTokens
 }
@@ -76,11 +78,7 @@ func validateUserTokenGroups(userGroup string, groups []string) error {
 	return nil
 }
 
-func getValidatedUserTokenGroups(userId int, groups []string) ([]string, error) {
-	userGroup, err := model.GetUserGroup(userId, false)
-	if err != nil {
-		return nil, err
-	}
+func getValidatedTokenGroups(userGroup string, groups []string) ([]string, error) {
 	groups = model.NormalizeTokenGroups(groups)
 	if err := validateUserTokenGroups(userGroup, groups); err != nil {
 		return nil, err
@@ -90,6 +88,11 @@ func getValidatedUserTokenGroups(userId int, groups []string) ([]string, error) 
 
 func GetAllTokens(c *gin.Context) {
 	userId := c.GetInt("id")
+	user, err := model.GetUserCache(userId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
 	pageInfo := common.GetPageQuery(c)
 	tokens, err := model.GetAllUserTokens(userId, pageInfo.GetStartIdx(), pageInfo.GetPageSize())
 	if err != nil {
@@ -98,12 +101,17 @@ func GetAllTokens(c *gin.Context) {
 	}
 	total, _ := model.CountUserTokens(userId)
 	pageInfo.SetTotal(int(total))
-	pageInfo.SetItems(buildMaskedTokenResponses(tokens))
+	pageInfo.SetItems(buildMaskedTokenResponses(tokens, user.Role))
 	common.ApiSuccess(c, pageInfo)
 }
 
 func SearchTokens(c *gin.Context) {
 	userId := c.GetInt("id")
+	user, err := model.GetUserCache(userId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
 	keyword := c.Query("keyword")
 	token := c.Query("token")
 
@@ -115,7 +123,7 @@ func SearchTokens(c *gin.Context) {
 		return
 	}
 	pageInfo.SetTotal(int(total))
-	pageInfo.SetItems(buildMaskedTokenResponses(tokens))
+	pageInfo.SetItems(buildMaskedTokenResponses(tokens, user.Role))
 	common.ApiSuccess(c, pageInfo)
 }
 
@@ -131,7 +139,12 @@ func GetToken(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	common.ApiSuccess(c, buildMaskedTokenResponse(token))
+	user, err := model.GetUserCache(userId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, buildMaskedTokenResponse(token, user.Role))
 }
 
 func GetTokenKey(c *gin.Context) {
@@ -229,7 +242,16 @@ func AddToken(c *gin.Context) {
 		return
 	}
 	token := request.Token
-	groups, err := getValidatedUserTokenGroups(c.GetInt("id"), requestedTokenGroups(request.Groups, request.Group))
+	user, err := model.GetUserCache(c.GetInt("id"))
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if token.BypassRateLimit != nil && *token.BypassRateLimit && user.Role != common.RoleRootUser {
+		common.ApiErrorI18n(c, i18n.MsgAuthInsufficientPrivilege)
+		return
+	}
+	groups, err := getValidatedTokenGroups(user.Group, requestedTokenGroups(request.Groups, request.Group))
 	if err != nil {
 		common.ApiError(c, err)
 		return
@@ -283,6 +305,7 @@ func AddToken(c *gin.Context) {
 		ModelLimits:        token.ModelLimits,
 		AllowIps:           token.AllowIps,
 		CrossGroupRetry:    token.CrossGroupRetry,
+		BypassRateLimit:    common.GetPointer(token.ShouldBypassRateLimit(user.Role)),
 	}
 	if err := cleanToken.SetGroups(groups); err != nil {
 		common.ApiError(c, err)
@@ -296,7 +319,7 @@ func AddToken(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
-		"data":    buildMaskedTokenResponse(&cleanToken),
+		"data":    buildMaskedTokenResponse(&cleanToken, user.Role),
 	})
 }
 
@@ -344,6 +367,15 @@ func UpdateToken(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	user, err := model.GetUserCache(userId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if token.BypassRateLimit != nil && *token.BypassRateLimit && user.Role != common.RoleRootUser {
+		common.ApiErrorI18n(c, i18n.MsgAuthInsufficientPrivilege)
+		return
+	}
 	groups := cleanToken.GetGroups()
 	updateGroups := false
 	if request.Groups != nil {
@@ -364,7 +396,7 @@ func UpdateToken(c *gin.Context) {
 		}
 	}
 	if statusOnly == "" && updateGroups {
-		groups, err = getValidatedUserTokenGroups(userId, groups)
+		groups, err = getValidatedTokenGroups(user.Group, groups)
 		if err != nil {
 			common.ApiError(c, err)
 			return
@@ -398,6 +430,9 @@ func UpdateToken(c *gin.Context) {
 			}
 		}
 		cleanToken.CrossGroupRetry = token.CrossGroupRetry
+		if token.BypassRateLimit != nil {
+			cleanToken.BypassRateLimit = token.BypassRateLimit
+		}
 	}
 	err = cleanToken.Update()
 	if err != nil {
@@ -407,7 +442,7 @@ func UpdateToken(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
-		"data":    buildMaskedTokenResponse(cleanToken),
+		"data":    buildMaskedTokenResponse(cleanToken, user.Role),
 	})
 }
 

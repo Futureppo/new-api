@@ -26,6 +26,7 @@ import React, {
 } from 'react';
 import {
   API,
+  isRoot,
   showError,
   showSuccess,
   timestamp2string,
@@ -75,6 +76,7 @@ const getTokenFormInitValues = () => ({
   allow_ips: '',
   groups: [],
   cross_group_retry: false,
+  bypass_rate_limit: isRoot(),
   tokenCount: 1,
 });
 
@@ -411,6 +413,7 @@ const EditTokenModal = (props) => {
     try {
       if (isEdit) {
         let { tokenCount: _tc, ...localInputs } = values;
+        if (!isRoot()) delete localInputs.bypass_rate_limit;
         localInputs.groups = selectedGroups;
         localInputs.group = localInputs.groups[0] || '';
         localInputs.remain_quota = localInputs.unlimited_quota
@@ -451,6 +454,7 @@ const EditTokenModal = (props) => {
         let successCount = 0;
         for (let i = 0; i < count; i++) {
           let { tokenCount: _tc, ...localInputs } = values;
+          if (!isRoot()) delete localInputs.bypass_rate_limit;
           localInputs.groups = selectedGroups;
           localInputs.group = localInputs.groups[0] || '';
           const baseName =
@@ -669,6 +673,18 @@ const EditTokenModal = (props) => {
                       )}
                     />
                   </Col>
+                  {isRoot() && (
+                    <Col span={24}>
+                      <Form.Switch
+                        field='bypass_rate_limit'
+                        label={t('绕过限速规则')}
+                        size='default'
+                        extraText={t(
+                          '开启后，此令牌的模型请求将跳过本站请求次数和并发限制。',
+                        )}
+                      />
+                    </Col>
+                  )}
                   <Col xs={24} sm={24} md={24} lg={10} xl={10}>
                     <Form.DatePicker
                       field='expired_time'

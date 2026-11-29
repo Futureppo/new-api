@@ -1,5 +1,7 @@
 {
   "translation": {
+    "绕过限速规则": "Bỏ qua giới hạn tốc độ",
+    "开启后，此令牌的模型请求将跳过本站请求次数和并发限制。": "Khi bật, các yêu cầu mô hình sử dụng mã thông báo này sẽ bỏ qua giới hạn số lượng yêu cầu và yêu cầu đồng thời của trang web.",
     "Responses API 版本（留空使用 v1）": "Phiên bản Responses API (để trống dùng v1)",
     "留空使用 v1；旧版接口可填写日期版本": "Để trống dùng v1; nhập phiên bản ngày cho API cũ",
     "自动映射 Azure 部署名称": "Tự động ánh xạ tên triển khai Azure",
