@@ -19,7 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestTokenAuthBypassRateLimitRequiresCurrentRootRole(t *testing.T) {
+func TestTokenAuthBypassRateLimitRequiresCurrentAdminRole(t *testing.T) {
 	for _, role := range []int{common.RoleRootUser, common.RoleAdminUser, common.RoleCommonUser} {
 		for _, flag := range []*bool{nil, common.GetPointer(false), common.GetPointer(true)} {
 			flagName := "default"
@@ -50,9 +50,14 @@ func TestTokenAuthBypassRateLimitRequiresCurrentRootRole(t *testing.T) {
 					require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &result))
 					require.Equal(t, want, result.Bypass)
 				}
-				check(role == common.RoleRootUser && (flag == nil || *flag))
+				check(role >= common.RoleAdminUser && (flag == nil || *flag))
 				if role == common.RoleRootUser {
 					require.NoError(t, db.Model(&user).Update("role", common.RoleAdminUser).Error)
+					require.NoError(t, model.InvalidateUserCache(user.Id))
+					check(flag == nil || *flag)
+				}
+				if role >= common.RoleAdminUser {
+					require.NoError(t, db.Model(&user).Update("role", common.RoleCommonUser).Error)
 					require.NoError(t, model.InvalidateUserCache(user.Id))
 					check(false)
 				}

@@ -33,7 +33,7 @@ func TestAddTokenBypassRateLimitDefaultsAndPermissions(t *testing.T) {
 				ctx.Set("role", common.RoleRootUser)
 				AddToken(ctx)
 				response := decodeAPIResponse(t, recorder)
-				allowed := role == common.RoleRootUser || choice != "true"
+				allowed := role >= common.RoleAdminUser || choice != "true"
 				require.Equal(t, allowed, response.Success, recorder.Body.String())
 				if !allowed {
 					var count int64
@@ -43,7 +43,7 @@ func TestAddTokenBypassRateLimitDefaultsAndPermissions(t *testing.T) {
 				}
 				var responseToken tokenResponseItem
 				require.NoError(t, common.Unmarshal(response.Data, &responseToken))
-				expected := role == common.RoleRootUser && choice != "false"
+				expected := role >= common.RoleAdminUser && choice != "false"
 				require.Equal(t, expected, responseToken.BypassRateLimit)
 				var stored model.Token
 				require.NoError(t, db.First(&stored, responseToken.ID).Error)
@@ -55,9 +55,18 @@ func TestAddTokenBypassRateLimitDefaultsAndPermissions(t *testing.T) {
 }
 
 func TestUpdateTokenBypassRateLimitPreservesExplicitChoice(t *testing.T) {
+	for _, role := range []int{common.RoleRootUser, common.RoleAdminUser} {
+		t.Run(strconv.Itoa(role), func(t *testing.T) {
+			testUpdateTokenBypassRateLimitPreservesExplicitChoice(t, role)
+		})
+	}
+}
+
+func testUpdateTokenBypassRateLimitPreservesExplicitChoice(t *testing.T, role int) {
+	t.Helper()
 	db := setupTokenControllerTestDB(t)
 	token := seedToken(t, db, 1, "editable", "bypass-edit-token")
-	require.NoError(t, db.Model(&model.User{}).Where("id = ?", 1).Update("role", common.RoleRootUser).Error)
+	require.NoError(t, db.Model(&model.User{}).Where("id = ?", 1).Update("role", role).Error)
 	steps := []struct {
 		name       string
 		choice     any
@@ -128,16 +137,16 @@ func TestTokenBypassRateLimitResponsesAndUpdatePermissions(t *testing.T) {
 					require.Len(t, page.Items, 1)
 					returned = page.Items[0]
 				}
-				require.Equal(t, role == common.RoleRootUser, returned.BypassRateLimit, endpoint)
+				require.Equal(t, role >= common.RoleAdminUser, returned.BypassRateLimit, endpoint)
 			}
 			body := map[string]any{"id": token.Id, "name": "changed", "expired_time": -1, "unlimited_quota": true, "bypass_rate_limit": true}
 			ctx, recorder := newAuthenticatedContext(t, http.MethodPut, "/api/token/", body, 1)
 			ctx.Set("role", common.RoleRootUser)
 			UpdateToken(ctx)
-			require.Equal(t, role == common.RoleRootUser, decodeAPIResponse(t, recorder).Success, recorder.Body.String())
+			require.Equal(t, role >= common.RoleAdminUser, decodeAPIResponse(t, recorder).Success, recorder.Body.String())
 			var stored model.Token
 			require.NoError(t, db.First(&stored, token.Id).Error)
-			if role != common.RoleRootUser {
+			if role < common.RoleAdminUser {
 				require.Nil(t, stored.BypassRateLimit)
 				require.Equal(t, "legacy", stored.Name)
 			}

@@ -247,7 +247,7 @@ func AddToken(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	if token.BypassRateLimit != nil && *token.BypassRateLimit && user.Role != common.RoleRootUser {
+	if token.BypassRateLimit != nil && *token.BypassRateLimit && user.Role < common.RoleAdminUser {
 		common.ApiErrorI18n(c, i18n.MsgAuthInsufficientPrivilege)
 		return
 	}
@@ -372,7 +372,7 @@ func UpdateToken(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	if token.BypassRateLimit != nil && *token.BypassRateLimit && user.Role != common.RoleRootUser {
+	if token.BypassRateLimit != nil && *token.BypassRateLimit && user.Role < common.RoleAdminUser {
 		common.ApiErrorI18n(c, i18n.MsgAuthInsufficientPrivilege)
 		return
 	}

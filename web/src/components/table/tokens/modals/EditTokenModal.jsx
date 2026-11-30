@@ -26,7 +26,7 @@ import React, {
 } from 'react';
 import {
   API,
-  isRoot,
+  isAdmin,
   showError,
   showSuccess,
   timestamp2string,
@@ -76,7 +76,7 @@ const getTokenFormInitValues = () => ({
   allow_ips: '',
   groups: [],
   cross_group_retry: false,
-  bypass_rate_limit: isRoot(),
+  bypass_rate_limit: isAdmin(),
   tokenCount: 1,
 });
 
@@ -413,7 +413,7 @@ const EditTokenModal = (props) => {
     try {
       if (isEdit) {
         let { tokenCount: _tc, ...localInputs } = values;
-        if (!isRoot()) delete localInputs.bypass_rate_limit;
+        if (!isAdmin()) delete localInputs.bypass_rate_limit;
         localInputs.groups = selectedGroups;
         localInputs.group = localInputs.groups[0] || '';
         localInputs.remain_quota = localInputs.unlimited_quota
@@ -454,7 +454,7 @@ const EditTokenModal = (props) => {
         let successCount = 0;
         for (let i = 0; i < count; i++) {
           let { tokenCount: _tc, ...localInputs } = values;
-          if (!isRoot()) delete localInputs.bypass_rate_limit;
+          if (!isAdmin()) delete localInputs.bypass_rate_limit;
           localInputs.groups = selectedGroups;
           localInputs.group = localInputs.groups[0] || '';
           const baseName =
@@ -673,7 +673,7 @@ const EditTokenModal = (props) => {
                       )}
                     />
                   </Col>
-                  {isRoot() && (
+                  {isAdmin() && (
                     <Col span={24}>
                       <Form.Switch
                         field='bypass_rate_limit'

@@ -34,9 +34,9 @@ type Token struct {
 }
 
 // ShouldBypassRateLimit also checks the current owner role, so a saved flag
-// cannot grant the privilege to a non-root user.
+// cannot grant the privilege to a non-admin user.
 func (token *Token) ShouldBypassRateLimit(role int) bool {
-	return token != nil && role == common.RoleRootUser && (token.BypassRateLimit == nil || *token.BypassRateLimit)
+	return token != nil && role >= common.RoleAdminUser && (token.BypassRateLimit == nil || *token.BypassRateLimit)
 }
 
 func (token *Token) Clean() {

@@ -64,5 +64,11 @@ func TestTokenBypassRateLimitRedisCacheCompatibility(t *testing.T) {
 	owner, err = GetUserCache(user.Id)
 	require.NoError(t, err)
 	require.Equal(t, common.RoleAdminUser, owner.Role)
+	require.True(t, cached.ShouldBypassRateLimit(owner.Role))
+	user.Role = common.RoleCommonUser
+	require.NoError(t, user.Update(false))
+	owner, err = GetUserCache(user.Id)
+	require.NoError(t, err)
+	require.Equal(t, common.RoleCommonUser, owner.Role)
 	require.False(t, cached.ShouldBypassRateLimit(owner.Role))
 }

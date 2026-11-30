@@ -332,7 +332,8 @@ func runTokenMigrationCompatibilityTest(t *testing.T, db *gorm.DB, dialect strin
 	require.True(t, db.Migrator().HasColumn(&model.Token{}, "bypass_rate_limit"))
 	require.Nil(t, migratedToken.BypassRateLimit)
 	require.True(t, migratedToken.ShouldBypassRateLimit(common.RoleRootUser))
-	require.False(t, migratedToken.ShouldBypassRateLimit(common.RoleAdminUser))
+	require.True(t, migratedToken.ShouldBypassRateLimit(common.RoleAdminUser))
+	require.False(t, migratedToken.ShouldBypassRateLimit(common.RoleCommonUser))
 	for _, enabled := range []bool{false, true} {
 		migratedToken.BypassRateLimit = common.GetPointer(enabled)
 		require.NoError(t, migratedToken.Update())
