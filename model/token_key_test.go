@@ -177,3 +177,70 @@ func TestCustomTokenRotationRedisFailures(t *testing.T) {
 		})
 	}
 }
+
+func TestCustomTokenOverwriteRedis(t *testing.T) {
+	client := setupCustomTokenRedis(t)
+	key := "overwrite-" + common.GetUUID()
+	original := Token{UserId: 1, Key: key, Name: "before", ExpiredTime: -1, RemainQuota: 100, UsedQuota: 25}
+	require.NoError(t, original.Insert())
+	t.Cleanup(func() {
+		_ = invalidateTokenKeys(key)
+		_ = client.Del(context.Background(), tokenCacheKey(key)+":rotation").Err()
+	})
+	require.NoError(t, cacheSetToken(original))
+	staleTicket := beginTokenCacheFill(key)
+	overwrite := Token{UserId: 1, Key: key, Name: "after", ExpiredTime: -1, RemainQuota: 300, ModelLimitsEnabled: true, ModelLimits: "updated-model"}
+	operation, err := overwrite.OverwriteOwnedKey(1)
+	require.NoError(t, err)
+	require.Equal(t, "updated", operation)
+	require.NoError(t, finishTokenCacheFill(original, staleTicket))
+	require.NoError(t, cacheSetToken(original))
+	current, err := cacheGetTokenByKey(key)
+	require.NoError(t, err)
+	require.Equal(t, "after", current.Name)
+	require.Equal(t, 300, current.RemainQuota)
+	require.Equal(t, 25, current.UsedQuota)
+	require.Equal(t, "updated-model", current.ModelLimits)
+	require.NoError(t, DB.Delete(&overwrite).Error)
+	overwrite.Name = "restored"
+	operation, err = overwrite.OverwriteOwnedKey(1)
+	require.NoError(t, err)
+	require.Equal(t, "restored", operation)
+	current, _, err = ValidateTokenCredential("sk-" + key)
+	require.NoError(t, err)
+	require.Equal(t, "restored", current.Name)
+	require.Equal(t, original.Id, current.Id)
+	require.Equal(t, 25, current.UsedQuota)
+}
+
+func TestCustomTokenOverwriteCacheFailures(t *testing.T) {
+	for _, command := range []string{"script", "del"} {
+		t.Run(command, func(t *testing.T) {
+			client := setupCustomTokenRedis(t)
+			key := "overwrite-failure-" + common.GetUUID()
+			original := Token{UserId: 1, Key: key, Name: "before", ExpiredTime: -1, UnlimitedQuota: true}
+			require.NoError(t, original.Insert())
+			require.NoError(t, cacheSetToken(original))
+			hook := &tokenRedisFailureHook{command: command, enabled: true}
+			client.AddHook(hook)
+			t.Cleanup(func() {
+				hook.enabled = false
+				_ = invalidateTokenKeys(key)
+				_ = client.Del(context.Background(), tokenCacheKey(key)+":rotation").Err()
+			})
+			overwrite := Token{UserId: 1, Key: key, Name: "after", ExpiredTime: -1, UnlimitedQuota: true}
+			_, err := overwrite.OverwriteOwnedKey(1)
+			var stored Token
+			require.NoError(t, DB.First(&stored, original.Id).Error)
+			if command == "script" {
+				require.ErrorIs(t, err, ErrTokenKeyCachePrepare)
+				require.Equal(t, "before", stored.Name)
+			} else {
+				require.ErrorIs(t, err, ErrTokenKeyCache)
+				current, _, err := ValidateTokenCredential("sk-" + key)
+				require.NoError(t, err)
+				require.Equal(t, "after", current.Name)
+			}
+		})
+	}
+}

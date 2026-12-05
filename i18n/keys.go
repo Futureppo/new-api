@@ -63,6 +63,8 @@ const (
 	MsgTokenSaveFailed           = "token.save_failed"
 	MsgTokenKeyCache             = "token.key_cache_failed"
 	MsgTokenKeyCachePrepare      = "token.key_cache_prepare_failed"
+	MsgTokenKeyOtherOwner        = "token.key_other_owner"
+	MsgTokenCountLimit           = "token.count_limit"
 	MsgTokenQuotaNegative        = "token.quota_negative"
 	MsgTokenQuotaExceedMax       = "token.quota_exceed_max"
 	MsgTokenGenerateFailed       = "token.generate_failed"

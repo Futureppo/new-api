@@ -1,5 +1,8 @@
 {
   "translation": {
+    "令牌配置已覆盖，密钥保持不变": "Token settings overwritten; the key is unchanged",
+    "令牌已恢复，配置已更新": "Token restored and settings updated",
+    "同一账户下已有密钥将覆盖配置，已删除的令牌将恢复，历史用量保留": "An existing key in your account overwrites its settings; deleted tokens are restored and usage history is preserved",
     "自定义密钥": "Custom key",
     "新密钥": "New key",
     "留空保留原密钥": "Leave blank to keep the current key",

@@ -87,7 +87,8 @@ func finishTokenCacheFill(token Token, ticket string) error {
 
 var tokenKeyRotationScript = redis.NewScript(`
 redis.call('SET', KEYS[3], '1', 'EX', ARGV[1])
-redis.call('DEL', KEYS[1], KEYS[2], KEYS[4], KEYS[5], KEYS[6])
+redis.call('DEL', KEYS[1], KEYS[2], KEYS[4], KEYS[5])
+if KEYS[3] ~= KEYS[6] then redis.call('DEL', KEYS[6]) end
 return 1
 `)
 

@@ -472,6 +472,7 @@ const EditTokenModal = (props) => {
       } else {
         const count = getTokenCreateCount(values, isRoot());
         let successCount = 0;
+        let saveOperation = 'created';
         for (let i = 0; i < count; i++) {
           let { tokenCount: _tc, ...localInputs } = values;
           delete localInputs.key;
@@ -510,16 +511,24 @@ const EditTokenModal = (props) => {
           const res = await API.post(`/api/token/`, localInputs, {
             skipErrorHandler: true,
           });
-          const { success, message } = res.data;
+          const { success, message, operation } = res.data;
           if (success) {
             successCount++;
+            saveOperation = operation || 'created';
           } else {
+            if (localInputs.custom_key) props.refresh();
             showError(t(message));
             break;
           }
         }
         if (successCount > 0) {
-          showSuccess(t('令牌创建成功，请在列表页面点击复制获取令牌！'));
+          if (saveOperation === 'updated') {
+            showSuccess(t('令牌配置已覆盖，密钥保持不变'));
+          } else if (saveOperation === 'restored') {
+            showSuccess(t('令牌已恢复，配置已更新'));
+          } else {
+            showSuccess(t('令牌创建成功，请在列表页面点击复制获取令牌！'));
+          }
           props.refresh();
           props.handleClose();
         }
@@ -629,6 +638,13 @@ const EditTokenModal = (props) => {
                               '支持 1–128 位英文字母、数字、下划线和短横线，可带 sk- 前缀',
                             )}
                             {isEdit && <div>{t('保存成功后旧密钥失效')}</div>}
+                            {!isEdit && (
+                              <div>
+                                {t(
+                                  '同一账户下已有密钥将覆盖配置，已删除的令牌将恢复，历史用量保留',
+                                )}
+                              </div>
+                            )}
                           </>
                         }
                         rules={[

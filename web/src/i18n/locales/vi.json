@@ -1,5 +1,8 @@
 {
   "translation": {
+    "令牌配置已覆盖，密钥保持不变": "Đã ghi đè cấu hình mã thông báo; khóa không đổi",
+    "令牌已恢复，配置已更新": "Đã khôi phục mã thông báo và cập nhật cấu hình",
+    "同一账户下已有密钥将覆盖配置，已删除的令牌将恢复，历史用量保留": "Khóa đã có trong cùng tài khoản sẽ ghi đè cấu hình; mã thông báo đã xóa sẽ được khôi phục và giữ lịch sử sử dụng",
     "自定义密钥": "Khóa tùy chỉnh",
     "新密钥": "Khóa mới",
     "留空保留原密钥": "Để trống để giữ khóa hiện tại",

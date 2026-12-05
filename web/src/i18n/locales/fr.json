@@ -1,5 +1,8 @@
 {
   "translation": {
+    "令牌配置已覆盖，密钥保持不变": "Configuration du jeton remplacée ; la clé reste inchangée",
+    "令牌已恢复，配置已更新": "Jeton restauré et configuration mise à jour",
+    "同一账户下已有密钥将覆盖配置，已删除的令牌将恢复，历史用量保留": "Une clé existante de votre compte remplace sa configuration ; les jetons supprimés sont restaurés et l’historique d’utilisation est conservé",
     "自定义密钥": "Clé personnalisée",
     "新密钥": "Nouvelle clé",
     "留空保留原密钥": "Laisser vide pour conserver la clé actuelle",

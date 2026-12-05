@@ -28,7 +28,7 @@ func requestedCustomTokenKey(c *gin.Context, input *string, role int, statusOnly
 	if input == nil || strings.TrimSpace(*input) == "" {
 		return "", true
 	}
-	if role < common.RoleRootUser {
+	if role != common.RoleRootUser {
 		common.ApiErrorI18n(c, i18n.MsgAuthInsufficientPrivilege)
 		return "", false
 	}
@@ -55,6 +55,11 @@ func tokenWriteAPIError(c *gin.Context, err error) {
 		key = i18n.MsgTokenKeyCache
 	case errors.Is(err, model.ErrTokenKeyCachePrepare):
 		key = i18n.MsgTokenKeyCachePrepare
+	case errors.Is(err, model.ErrTokenKeyOtherOwner):
+		key = i18n.MsgTokenKeyOtherOwner
+	case errors.Is(err, model.ErrTokenCountLimit):
+		common.ApiErrorI18n(c, i18n.MsgTokenCountLimit, map[string]any{"Max": operation_setting.GetMaxUserTokens()})
+		return
 	}
 	common.ApiErrorI18n(c, key)
 }
@@ -313,28 +318,6 @@ func AddToken(c *gin.Context) {
 			return
 		}
 	}
-	// 检查用户令牌数量是否已达上限
-	maxTokens := operation_setting.GetMaxUserTokens()
-	count, err := model.CountUserTokens(c.GetInt("id"))
-	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
-	if int(count) >= maxTokens {
-		c.JSON(http.StatusOK, gin.H{
-			"success": false,
-			"message": fmt.Sprintf("已达到最大令牌数量限制 (%d)", maxTokens),
-		})
-		return
-	}
-	if key == "" {
-		key, err = common.GenerateKey()
-		if err != nil {
-			common.ApiErrorI18n(c, i18n.MsgTokenGenerateFailed)
-			common.SysLog("failed to generate token key: " + err.Error())
-			return
-		}
-	}
 	cleanToken := model.Token{
 		UserId:             c.GetInt("id"),
 		Name:               token.Name,
@@ -354,15 +337,56 @@ func AddToken(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	maxTokens := operation_setting.GetMaxUserTokens()
+	if key != "" {
+		operation, err := cleanToken.OverwriteOwnedKey(maxTokens)
+		if err != nil {
+			tokenWriteAPIError(c, err)
+			return
+		}
+		if operation != "" {
+			c.JSON(http.StatusOK, gin.H{
+				"success": true, "message": "", "operation": operation,
+				"data": buildMaskedTokenResponse(&cleanToken, user.Role),
+			})
+			return
+		}
+	}
+	count, err := model.CountUserTokens(c.GetInt("id"))
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if int(count) >= maxTokens {
+		tokenWriteAPIError(c, model.ErrTokenCountLimit)
+		return
+	}
+	if key == "" {
+		cleanToken.Key, err = common.GenerateKey()
+		if err != nil {
+			common.ApiErrorI18n(c, i18n.MsgTokenGenerateFailed)
+			common.SysLog("failed to generate token key: " + err.Error())
+			return
+		}
+	}
+	operation := "created"
 	err = cleanToken.Insert()
+	if key != "" && errors.Is(err, model.ErrTokenKeyDuplicate) {
+		// Another request may have inserted the same credential after the lookup.
+		operation, err = cleanToken.OverwriteOwnedKey(maxTokens)
+		if err == nil && operation == "" {
+			err = model.ErrTokenKeyConflict
+		}
+	}
 	if err != nil {
 		tokenWriteAPIError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"success": true,
-		"message": "",
-		"data":    buildMaskedTokenResponse(&cleanToken, user.Role),
+		"success":   true,
+		"message":   "",
+		"operation": operation,
+		"data":      buildMaskedTokenResponse(&cleanToken, user.Role),
 	})
 }
 
