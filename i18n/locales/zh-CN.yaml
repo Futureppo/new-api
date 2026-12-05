@@ -308,3 +308,11 @@ user.password_changed_retry: "密码状态已发生变化，请刷新后重试�
 oauth.access_denied: "授权被拒绝，可重新发起登录。"
 oauth.authorization_failed: "授权失败，请重试。"
 oauth.nodeloc_config_invalid: "启用 NodeLoc 前，请填写 Client ID、Client Secret 和有效的服务器地址（http:// 或 https://，不包含路径）。"
+
+token.custom_key_invalid: "自定义密钥须为 1–128 位英文字母、数字、下划线或短横线，可带 sk- 前缀"
+token.key_duplicate: "该密钥已被使用，请更换密钥"
+token.key_status_only: "仅更新状态时不能修改密钥"
+token.key_conflict: "密钥已被其他请求修改，请刷新后重试"
+token.save_failed: "保存令牌失败，请重试"
+token.key_cache_failed: "密钥已保存，但缓存清理失败，请联系管理员检查 Redis 后重新保存"
+token.key_cache_prepare_failed: "缓存清理失败，密钥未修改，请检查 Redis 后重试"

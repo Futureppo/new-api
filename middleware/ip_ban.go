@@ -81,7 +81,7 @@ func getIPBanTokenUserId(c *gin.Context) int {
 	if key == "" {
 		return 0
 	}
-	token, err := model.GetTokenByKey(key, false)
+	token, _, err := model.ResolveTokenKey(key)
 	if err != nil {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			common.SysLog("failed to get token for ip ban auto user ban: " + err.Error())
@@ -151,9 +151,7 @@ func normalizeIPBanTokenKey(key string) string {
 	if len(key) > len("Bearer ") && strings.EqualFold(key[:len("Bearer ")], "Bearer ") {
 		key = strings.TrimSpace(key[len("Bearer "):])
 	}
-	key = strings.TrimPrefix(key, "sk-")
-	parts := strings.Split(key, "-")
-	return strings.TrimSpace(parts[0])
+	return key
 }
 
 func toPositiveInt(value interface{}) int {

@@ -1,5 +1,13 @@
 {
   "translation": {
+    "自定义密钥": "Clé personnalisée",
+    "新密钥": "Nouvelle clé",
+    "留空保留原密钥": "Laisser vide pour conserver la clé actuelle",
+    "留空自动生成密钥": "Laisser vide pour générer une clé",
+    "支持 1–128 位英文字母、数字、下划线和短横线，可带 sk- 前缀": "De 1 à 128 lettres latines, chiffres, tirets bas ou traits d’union ; préfixe sk- facultatif",
+    "保存成功后旧密钥失效": "L’ancienne clé cesse de fonctionner après l’enregistrement",
+    "自定义密钥时每次创建一个令牌": "Une clé personnalisée permet de créer un seul jeton à la fois",
+    "密钥主体须为 1–128 位英文字母、数字、下划线或短横线，可带 sk- 前缀": "La clé doit contenir de 1 à 128 lettres latines, chiffres, tirets bas ou traits d’union ; préfixe sk- facultatif",
     "绕过限速规则": "Contourner les limites de débit",
     "开启后，此令牌的模型请求将跳过本站请求次数和并发限制。": "Lorsque cette option est activée, les requêtes de modèles utilisant ce jeton contournent les limites de nombre de requêtes et de simultanéité de ce site.",
     "Responses API 版本（留空使用 v1）": "Version de l’API Responses (v1 si vide)",

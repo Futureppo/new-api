@@ -1,5 +1,13 @@
 {
   "translation": {
+    "自定义密钥": "Custom key",
+    "新密钥": "New key",
+    "留空保留原密钥": "Leave blank to keep the current key",
+    "留空自动生成密钥": "Leave blank to generate a key",
+    "支持 1–128 位英文字母、数字、下划线和短横线，可带 sk- 前缀": "Use 1–128 letters, digits, underscores or hyphens, with an optional sk- prefix",
+    "保存成功后旧密钥失效": "The old key stops working after saving successfully",
+    "自定义密钥时每次创建一个令牌": "A custom key creates one token at a time",
+    "密钥主体须为 1–128 位英文字母、数字、下划线或短横线，可带 sk- 前缀": "The key body must contain 1–128 letters, digits, underscores or hyphens, with an optional sk- prefix",
     "绕过限速规则": "Bypass rate limits",
     "开启后，此令牌的模型请求将跳过本站请求次数和并发限制。": "When enabled, model requests using this token bypass this site's request count and concurrency limits.",
     "Responses API 版本（留空使用 v1）": "Responses API version (blank uses v1)",

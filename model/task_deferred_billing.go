@@ -134,7 +134,7 @@ func syncDeferredTaskFundingCache(task *Task, delta int, tokenKey string) {
 	// Source-aware refunds can expire instead of crediting the signed delta.
 	_ = InvalidateUserCache(task.UserId)
 	if common.RedisEnabled && tokenKey != "" {
-		if err := cacheIncrTokenQuota(tokenKey, -int64(delta)); err != nil {
+		if err := cacheIncrTokenQuotaForToken(task.PrivateData.TokenId, tokenKey, -int64(delta)); err != nil {
 			common.SysError(fmt.Sprintf("deferred task token cache update: %v", err))
 			_ = cacheDeleteToken(tokenKey)
 		}

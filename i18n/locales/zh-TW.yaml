@@ -308,3 +308,11 @@ user.password_changed_retry: "密碼狀態已發生變化，請重新整理後�
 oauth.access_denied: "授權被拒絕，可重新發起登入。"
 oauth.authorization_failed: "授權失敗，請重試。"
 oauth.nodeloc_config_invalid: "啟用 NodeLoc 前，請填寫 Client ID、Client Secret 和有效的伺服器位址（http:// 或 https://，不包含路徑）。"
+
+token.custom_key_invalid: "自訂金鑰須為 1–128 位英文字母、數字、底線或連字號，可帶 sk- 前綴"
+token.key_duplicate: "此金鑰已被使用，請更換金鑰"
+token.key_status_only: "僅更新狀態時不能修改金鑰"
+token.key_conflict: "金鑰已被其他請求修改，請重新整理後重試"
+token.save_failed: "儲存令牌失敗，請重試"
+token.key_cache_failed: "金鑰已儲存，但快取清理失敗，請聯絡管理員檢查 Redis 後重新儲存"
+token.key_cache_prepare_failed: "快取清理失敗，金鑰未修改，請檢查 Redis 後重試"

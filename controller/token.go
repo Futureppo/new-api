@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -18,8 +19,44 @@ import (
 
 type tokenRequest struct {
 	model.Token
-	Group  *string   `json:"group"`
-	Groups *[]string `json:"groups"`
+	Group     *string   `json:"group"`
+	Groups    *[]string `json:"groups"`
+	CustomKey *string   `json:"custom_key"`
+}
+
+func requestedCustomTokenKey(c *gin.Context, input *string, role int, statusOnly bool) (string, bool) {
+	if input == nil || strings.TrimSpace(*input) == "" {
+		return "", true
+	}
+	if role < common.RoleRootUser {
+		common.ApiErrorI18n(c, i18n.MsgAuthInsufficientPrivilege)
+		return "", false
+	}
+	if statusOnly {
+		common.ApiErrorI18n(c, i18n.MsgTokenKeyStatusOnly)
+		return "", false
+	}
+	key, err := model.NormalizeCustomTokenKey(*input)
+	if err != nil {
+		common.ApiErrorI18n(c, i18n.MsgTokenCustomKeyInvalid)
+		return "", false
+	}
+	return key, true
+}
+
+func tokenWriteAPIError(c *gin.Context, err error) {
+	key := i18n.MsgTokenSaveFailed
+	switch {
+	case errors.Is(err, model.ErrTokenKeyDuplicate):
+		key = i18n.MsgTokenKeyDuplicate
+	case errors.Is(err, model.ErrTokenKeyConflict):
+		key = i18n.MsgTokenKeyConflict
+	case errors.Is(err, model.ErrTokenKeyCache):
+		key = i18n.MsgTokenKeyCache
+	case errors.Is(err, model.ErrTokenKeyCachePrepare):
+		key = i18n.MsgTokenKeyCachePrepare
+	}
+	common.ApiErrorI18n(c, key)
 }
 
 type tokenResponse struct {
@@ -205,7 +242,7 @@ func GetTokenUsage(c *gin.Context) {
 	}
 	tokenKey := parts[1]
 
-	token, err := model.GetTokenByKey(strings.TrimPrefix(tokenKey, "sk-"), false)
+	token, _, err := model.ResolveTokenKey(tokenKey)
 	if err != nil {
 		common.SysError("failed to get token by key: " + err.Error())
 		common.ApiErrorI18n(c, i18n.MsgTokenGetInfoFailed)
@@ -251,6 +288,10 @@ func AddToken(c *gin.Context) {
 		common.ApiErrorI18n(c, i18n.MsgAuthInsufficientPrivilege)
 		return
 	}
+	key, ok := requestedCustomTokenKey(c, request.CustomKey, user.Role, false)
+	if !ok {
+		return
+	}
 	groups, err := getValidatedTokenGroups(user.Group, requestedTokenGroups(request.Groups, request.Group))
 	if err != nil {
 		common.ApiError(c, err)
@@ -286,11 +327,13 @@ func AddToken(c *gin.Context) {
 		})
 		return
 	}
-	key, err := common.GenerateKey()
-	if err != nil {
-		common.ApiErrorI18n(c, i18n.MsgTokenGenerateFailed)
-		common.SysLog("failed to generate token key: " + err.Error())
-		return
+	if key == "" {
+		key, err = common.GenerateKey()
+		if err != nil {
+			common.ApiErrorI18n(c, i18n.MsgTokenGenerateFailed)
+			common.SysLog("failed to generate token key: " + err.Error())
+			return
+		}
 	}
 	cleanToken := model.Token{
 		UserId:             c.GetInt("id"),
@@ -313,7 +356,7 @@ func AddToken(c *gin.Context) {
 	}
 	err = cleanToken.Insert()
 	if err != nil {
-		common.ApiError(c, err)
+		tokenWriteAPIError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
@@ -377,6 +420,10 @@ func UpdateToken(c *gin.Context) {
 		return
 	}
 	groups := cleanToken.GetGroups()
+	key, ok := requestedCustomTokenKey(c, request.CustomKey, user.Role, statusOnly != "")
+	if !ok {
+		return
+	}
 	updateGroups := false
 	if request.Groups != nil {
 		groups = requestedTokenGroups(request.Groups, nil)
@@ -434,9 +481,13 @@ func UpdateToken(c *gin.Context) {
 			cleanToken.BypassRateLimit = token.BypassRateLimit
 		}
 	}
-	err = cleanToken.Update()
+	if key != "" {
+		err = cleanToken.UpdateWithKey(key)
+	} else {
+		err = cleanToken.Update()
+	}
 	if err != nil {
-		common.ApiError(c, err)
+		tokenWriteAPIError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{

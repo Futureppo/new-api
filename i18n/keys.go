@@ -56,6 +56,13 @@ const (
 // Token related messages
 const (
 	MsgTokenNameTooLong          = "token.name_too_long"
+	MsgTokenCustomKeyInvalid     = "token.custom_key_invalid"
+	MsgTokenKeyDuplicate         = "token.key_duplicate"
+	MsgTokenKeyStatusOnly        = "token.key_status_only"
+	MsgTokenKeyConflict          = "token.key_conflict"
+	MsgTokenSaveFailed           = "token.save_failed"
+	MsgTokenKeyCache             = "token.key_cache_failed"
+	MsgTokenKeyCachePrepare      = "token.key_cache_prepare_failed"
 	MsgTokenQuotaNegative        = "token.quota_negative"
 	MsgTokenQuotaExceedMax       = "token.quota_exceed_max"
 	MsgTokenGenerateFailed       = "token.generate_failed"

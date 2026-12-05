@@ -307,3 +307,11 @@ user.password_changed_retry: "Your password changed during this request. Please 
 oauth.access_denied: "Authorization was denied. You can try signing in again."
 oauth.authorization_failed: "Authorization failed. Please try again."
 oauth.nodeloc_config_invalid: "To enable NodeLoc, configure the Client ID, Client Secret and a valid server address (http:// or https://, without a path)."
+
+token.custom_key_invalid: "Custom keys must contain 1–128 letters, digits, underscores or hyphens, with an optional sk- prefix"
+token.key_duplicate: "This key is already in use. Choose another key"
+token.key_status_only: "A status-only update cannot change the key"
+token.key_conflict: "The key was changed by another request. Refresh and try again"
+token.save_failed: "Failed to save the token. Please try again"
+token.key_cache_failed: "The key was saved, but cache invalidation failed. Ask an administrator to check Redis before saving again"
+token.key_cache_prepare_failed: "Cache invalidation failed. The key was not changed. Check Redis and try again"

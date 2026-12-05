@@ -27,6 +27,7 @@ import React, {
 import {
   API,
   isAdmin,
+  isRoot,
   showError,
   showSuccess,
   timestamp2string,
@@ -62,11 +63,18 @@ import {
 } from '@douyinfe/semi-icons';
 import { useTranslation } from 'react-i18next';
 import { StatusContext } from '../../../../context/Status';
+import {
+  CUSTOM_TOKEN_KEY_ERROR,
+  hasCustomTokenKey,
+  isValidCustomTokenKey,
+  getTokenCreateCount,
+} from '../../../../helpers/tokenCustomization';
 
 const { Text, Title } = Typography;
 
 const getTokenFormInitValues = () => ({
   name: '',
+  custom_key: '',
   remain_quota: 0,
   remain_amount: 0,
   expired_time: -1,
@@ -298,6 +306,7 @@ const EditTokenModal = (props) => {
         }
 
         const tokenData = { ...tokenPayload.data };
+        delete tokenData.key;
         if (tokenData.expired_time !== -1) {
           tokenData.expired_time = timestamp2string(tokenData.expired_time);
         }
@@ -396,6 +405,10 @@ const EditTokenModal = (props) => {
   };
 
   const submit = async (values) => {
+    if (isRoot() && !isValidCustomTokenKey(values.custom_key)) {
+      showError(t(CUSTOM_TOKEN_KEY_ERROR));
+      return;
+    }
     const selectedGroups = normalizeGroupValues(values.groups);
     const invalidGroups = selectedGroups.filter(
       (group) => !validGroupValuesRef.current.has(group),
@@ -413,6 +426,10 @@ const EditTokenModal = (props) => {
     try {
       if (isEdit) {
         let { tokenCount: _tc, ...localInputs } = values;
+        delete localInputs.key;
+        if (!isRoot() || !hasCustomTokenKey(localInputs.custom_key)) {
+          delete localInputs.custom_key;
+        }
         if (!isAdmin()) delete localInputs.bypass_rate_limit;
         localInputs.groups = selectedGroups;
         localInputs.group = localInputs.groups[0] || '';
@@ -447,13 +464,20 @@ const EditTokenModal = (props) => {
           props.refresh();
           props.handleClose();
         } else {
+          // A cache cleanup error can occur after the database commit.
+          // Refresh also discards any previously revealed credential.
+          props.refresh();
           showError(t(message));
         }
       } else {
-        const count = parseInt(values.tokenCount, 10) || 1;
+        const count = getTokenCreateCount(values, isRoot());
         let successCount = 0;
         for (let i = 0; i < count; i++) {
           let { tokenCount: _tc, ...localInputs } = values;
+          delete localInputs.key;
+          if (!isRoot() || !hasCustomTokenKey(localInputs.custom_key)) {
+            delete localInputs.custom_key;
+          }
           if (!isAdmin()) delete localInputs.bypass_rate_limit;
           localInputs.groups = selectedGroups;
           localInputs.group = localInputs.groups[0] || '';
@@ -588,6 +612,40 @@ const EditTokenModal = (props) => {
                       showClear
                     />
                   </Col>
+                  {isRoot() && (
+                    <Col span={24}>
+                      <Form.Input
+                        field='custom_key'
+                        label={isEdit ? t('新密钥') : t('自定义密钥')}
+                        placeholder={
+                          isEdit ? t('留空保留原密钥') : t('留空自动生成密钥')
+                        }
+                        mode='password'
+                        autoComplete='new-password'
+                        showClear
+                        extraText={
+                          <>
+                            {t(
+                              '支持 1–128 位英文字母、数字、下划线和短横线，可带 sk- 前缀',
+                            )}
+                            {isEdit && <div>{t('保存成功后旧密钥失效')}</div>}
+                          </>
+                        }
+                        rules={[
+                          {
+                            validator: (_rule, value) =>
+                              isValidCustomTokenKey(value),
+                            message: t(CUSTOM_TOKEN_KEY_ERROR),
+                          },
+                        ]}
+                        onChange={(value) => {
+                          if (!isEdit && hasCustomTokenKey(value)) {
+                            formApiRef.current?.setValue('tokenCount', 1);
+                          }
+                        }}
+                      />
+                    </Col>
+                  )}
                   <Col span={24}>
                     {groupOptions.length > 0 ? (
                       <Form.Select
@@ -755,7 +813,14 @@ const EditTokenModal = (props) => {
                         field='tokenCount'
                         label={t('新建数量')}
                         min={1}
-                        extraText={t('批量创建时会在名称后自动添加随机后缀')}
+                        disabled={
+                          isRoot() && hasCustomTokenKey(values.custom_key)
+                        }
+                        extraText={
+                          isRoot() && hasCustomTokenKey(values.custom_key)
+                            ? t('自定义密钥时每次创建一个令牌')
+                            : t('批量创建时会在名称后自动添加随机后缀')
+                        }
                         rules={[
                           { required: true, message: t('请输入新建数量') },
                         ]}

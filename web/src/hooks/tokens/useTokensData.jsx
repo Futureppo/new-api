@@ -30,6 +30,10 @@ import {
 import { ITEMS_PER_PAGE } from '../../constants';
 import { useTableCompactMode } from '../common/useTableCompactMode';
 import {
+  createTokenKeyCache,
+  StaleTokenKeyError,
+} from '../../helpers/tokenCustomization';
+import {
   fetchTokenKey as fetchTokenKeyById,
   fetchTokenKeysBatch,
   getServerAddress,
@@ -63,7 +67,17 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
   const [showKeys, setShowKeys] = useState({});
   const [resolvedTokenKeys, setResolvedTokenKeys] = useState({});
   const [loadingTokenKeys, setLoadingTokenKeys] = useState({});
-  const keyRequestsRef = useRef({});
+  const tokenKeyCacheRef = useRef(null);
+  if (!tokenKeyCacheRef.current) {
+    tokenKeyCacheRef.current = createTokenKeyCache();
+  }
+
+  const invalidateTokenKeys = () => {
+    tokenKeyCacheRef.current.clear();
+    setResolvedTokenKeys({});
+    setLoadingTokenKeys({});
+    setShowKeys({});
+  };
 
   // Form state
   const [formApi, setFormApi] = useState(null);
@@ -93,6 +107,7 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
 
   // Sync page data from API response
   const syncPageData = (payload) => {
+    invalidateTokenKeys();
     setTokens(payload.items || []);
     setTokenCount(payload.total || 0);
     setActivePage(payload.page || 1);
@@ -116,6 +131,7 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
 
   // Refresh function
   const refresh = async (page = activePage) => {
+    invalidateTokenKeys();
     await loadTokens(page);
     setSelectedKeys([]);
   };
@@ -146,40 +162,36 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
       throw error;
     }
 
-    if (resolvedTokenKeys[tokenId]) {
-      return resolvedTokenKeys[tokenId];
-    }
-
-    if (keyRequestsRef.current[tokenId]) {
-      return keyRequestsRef.current[tokenId];
-    }
-
-    const request = (async () => {
-      setLoadingTokenKeys((prev) => ({ ...prev, [tokenId]: true }));
-      try {
-        const fullKey = await fetchTokenKeyById(tokenId);
-        setResolvedTokenKeys((prev) => ({ ...prev, [tokenId]: fullKey }));
-        return fullKey;
-      } catch (error) {
-        const normalizedError = new Error(
-          error?.message || t('获取令牌密钥失败'),
-        );
-        if (!suppressError) {
-          showError(normalizedError.message);
-        }
-        throw normalizedError;
-      } finally {
-        delete keyRequestsRef.current[tokenId];
+    const cache = tokenKeyCacheRef.current;
+    const version = cache.version();
+    setLoadingTokenKeys((prev) => ({ ...prev, [tokenId]: true }));
+    try {
+      const fullKey = await cache.get(tokenId, () =>
+        fetchTokenKeyById(tokenId),
+      );
+      cache.assertCurrent(version);
+      setResolvedTokenKeys((prev) => ({ ...prev, [tokenId]: fullKey }));
+      return fullKey;
+    } catch (error) {
+      if (error instanceof StaleTokenKeyError) {
+        return fetchTokenKey(tokenId, options);
+      }
+      const normalizedError = new Error(
+        error?.message || t('获取令牌密钥失败'),
+      );
+      if (!suppressError) {
+        showError(normalizedError.message);
+      }
+      throw normalizedError;
+    } finally {
+      if (cache.version() === version) {
         setLoadingTokenKeys((prev) => {
           const next = { ...prev };
           delete next[tokenId];
           return next;
         });
       }
-    })();
-
-    keyRequestsRef.current[tokenId] = request;
-    return request;
+    }
   };
 
   const toggleTokenVisibility = async (record) => {
@@ -296,8 +308,7 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
   // Search tokens function
   const searchTokens = async (page = 1, size = pageSize) => {
     const normalizedPage = Number.isInteger(page) && page > 0 ? page : 1;
-    const normalizedSize =
-      Number.isInteger(size) && size > 0 ? size : pageSize;
+    const normalizedSize = Number.isInteger(size) && size > 0 ? size : pageSize;
 
     const { searchKeyword, searchToken } = getFormValues();
     if (searchKeyword === '' && searchToken === '') {
@@ -410,8 +421,11 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
       return;
     }
     try {
+      const cache = tokenKeyCacheRef.current;
+      const version = cache.version();
       const ids = selectedKeys.map((token) => token.id);
       const keysMap = await fetchTokenKeysBatch(ids);
+      cache.assertCurrent(version);
 
       setResolvedTokenKeys((prev) => ({ ...prev, ...keysMap }));
 
@@ -427,6 +441,7 @@ export const useTokensData = (openFluentNotification, openCCSwitchModal) => {
       }
       await copyText(content);
     } catch (error) {
+      if (error instanceof StaleTokenKeyError) return;
       showError(error?.message || t('复制令牌失败'));
     }
   };

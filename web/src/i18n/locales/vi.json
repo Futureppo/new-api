@@ -1,5 +1,13 @@
 {
   "translation": {
+    "自定义密钥": "Khóa tùy chỉnh",
+    "新密钥": "Khóa mới",
+    "留空保留原密钥": "Để trống để giữ khóa hiện tại",
+    "留空自动生成密钥": "Để trống để tự động tạo khóa",
+    "支持 1–128 位英文字母、数字、下划线和短横线，可带 sk- 前缀": "Dùng 1–128 chữ cái tiếng Anh, chữ số, dấu gạch dưới hoặc gạch nối; tiền tố sk- là tùy chọn",
+    "保存成功后旧密钥失效": "Khóa cũ sẽ hết hiệu lực sau khi lưu thành công",
+    "自定义密钥时每次创建一个令牌": "Mỗi lần chỉ tạo một mã thông báo với khóa tùy chỉnh",
+    "密钥主体须为 1–128 位英文字母、数字、下划线或短横线，可带 sk- 前缀": "Phần thân khóa phải gồm 1–128 chữ cái tiếng Anh, chữ số, dấu gạch dưới hoặc gạch nối; tiền tố sk- là tùy chọn",
     "绕过限速规则": "Bỏ qua giới hạn tốc độ",
     "开启后，此令牌的模型请求将跳过本站请求次数和并发限制。": "Khi bật, các yêu cầu mô hình sử dụng mã thông báo này sẽ bỏ qua giới hạn số lượng yêu cầu và yêu cầu đồng thời của trang web.",
     "Responses API 版本（留空使用 v1）": "Phiên bản Responses API (để trống dùng v1)",
