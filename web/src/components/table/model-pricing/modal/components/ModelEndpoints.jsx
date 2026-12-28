@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 
+import { tavilyLabel } from '../../../../../helpers/tavily';
 import React from 'react';
 import { Avatar, Typography, Badge } from '@douyinfe/semi-ui';
 import { IconLink } from '@douyinfe/semi-icons';
@@ -47,7 +48,7 @@ const ModelEndpoints = ({ modelData, endpointMap = {}, t }) => {
         >
           <span className='flex items-center pr-5'>
             <Badge dot type='success' className='mr-2' />
-            {type}
+            {tavilyLabel(type)}
             {path && '：'}
             {path && (
               <span className='text-gray-500 md:ml-1 break-all'>{path}</span>

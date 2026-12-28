@@ -515,6 +515,15 @@ function getUsageLogDetailSummary(record, text, billingDisplayMode, t) {
     };
   }
 
+  if (other.tavily_credits != null) {
+    return {
+      segments: [
+        { text: `${other.tavily_credits} credits`, tone: 'primary' },
+        { text: `$${other.model_price} / credit × ${other.group_ratio}`, tone: 'secondary' },
+      ],
+    };
+  }
+
   const summaryOpts = { ...other, displayMode: billingDisplayMode, outputMode: 'segments' };
 
   if (other?.billing_mode === 'tiered_expr') {

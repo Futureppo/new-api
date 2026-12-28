@@ -40,6 +40,9 @@ func channelForExplicitEndpointTest(source *model.Channel, endpoint constant.End
 	protocolType := constant.ChannelTypeOpenAI
 	native := false
 	switch endpoint {
+	case constant.EndpointTypeTavilySearch, constant.EndpointTypeTavilyExtract, constant.EndpointTypeTavilyMap, constant.EndpointTypeTavilyCrawl:
+		protocolType = constant.ChannelTypeTavily
+		native = source.Type == constant.ChannelTypeTavily
 	case constant.EndpointTypeTypeSafeSystemOne:
 		protocolType = constant.ChannelTypeTypeSafe
 		native = constant.SupportsNamedDecisions(source.Type)

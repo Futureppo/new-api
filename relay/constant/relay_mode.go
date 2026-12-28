@@ -62,6 +62,7 @@ const (
 	RelayModeImageTaskSubmit
 	RelayModeImageTaskFetchByID
 	RelayModeDecisions
+	RelayModeTavily
 )
 
 func IsDecisionsMode(mode int) bool {

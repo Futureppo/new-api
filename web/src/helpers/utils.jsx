@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 
+import { usesTavilyCredits } from './tavily';
 import { Toast, Pagination } from '@douyinfe/semi-ui';
 import {
   toastConstants,
@@ -747,6 +748,7 @@ export const calculateModelPrice = ({
 
     return {
       price: displayVal,
+      perCredit: usesTavilyCredits(record),
       isPerToken: false,
       isTokensDisplay: false,
       usedGroup,
@@ -883,7 +885,7 @@ export const getModelPriceItems = (priceData, t, quotaDisplayType = 'USD') => {
       key: 'fixed',
       label: t('模型价格'),
       value: priceData.price,
-      suffix: ` / ${t('次')}`,
+      suffix: priceData.perCredit ? ' / credit' : ` / ${t('次')}`,
     },
   ].filter(
     (item) =>

@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/samber/lo"
@@ -27,7 +28,8 @@ type Ability struct {
 
 type AbilityWithChannel struct {
 	Ability
-	ChannelType int `json:"channel_type"`
+	ChannelType   int    `json:"channel_type"`
+	TavilyMapping string `json:"-"`
 }
 
 // GetPlaygroundChannels lists enabled candidates in already authorized groups.
@@ -51,7 +53,7 @@ func GetPlaygroundChannels(groups []string, modelName string) ([]Channel, error)
 func GetAllEnableAbilityWithChannels() ([]AbilityWithChannel, error) {
 	var abilities []AbilityWithChannel
 	err := DB.Table("abilities").
-		Select("abilities.*, channels.type as channel_type").
+		Select("abilities.*, channels.type as channel_type, CASE WHEN channels.type = ? THEN channels.model_mapping END AS tavily_mapping", constant.ChannelTypeTavily).
 		Joins("left join channels on abilities.channel_id = channels.id").
 		Where("abilities.enabled = ?", true).
 		Scan(&abilities).Error

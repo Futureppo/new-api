@@ -3,6 +3,10 @@ package constant
 type EndpointType string
 
 const (
+	EndpointTypeTavilySearch          EndpointType = "tavily-search"
+	EndpointTypeTavilyExtract         EndpointType = "tavily-extract"
+	EndpointTypeTavilyMap             EndpointType = "tavily-map"
+	EndpointTypeTavilyCrawl           EndpointType = "tavily-crawl"
 	EndpointTypeVertexNative          EndpointType = "vertex-native"
 	EndpointTypeTypeSafeSystemOne     EndpointType = "typesafe-systemone"
 	EndpointTypeOpenAI                EndpointType = "openai"

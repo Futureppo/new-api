@@ -205,7 +205,11 @@ func updatePricing() {
 	// 先根据已有能力填充原生端点
 	for _, ability := range enableAbilities {
 		endpoints := modelSupportEndpointsStr[ability.Model]
-		channelTypes := common.GetEndpointTypesByChannelType(ability.ChannelType, ability.Model)
+		endpointModel := ability.Model
+		if ability.TavilyMapping != "" {
+			endpointModel = ResolveMappedModel(ability.TavilyMapping, endpointModel)
+		}
+		channelTypes := common.GetEndpointTypesByChannelType(ability.ChannelType, endpointModel)
 		for _, channelType := range channelTypes {
 			if !common.StringsContains(endpoints, string(channelType)) {
 				endpoints = append(endpoints, string(channelType))

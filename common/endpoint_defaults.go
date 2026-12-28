@@ -9,6 +9,10 @@ type EndpointInfo struct {
 }
 
 var defaultEndpointInfoMap = map[constant.EndpointType]EndpointInfo{
+	constant.EndpointTypeTavilySearch:          {Path: "/v1/search", Method: "POST"},
+	constant.EndpointTypeTavilyExtract:         {Path: "/v1/extract", Method: "POST"},
+	constant.EndpointTypeTavilyMap:             {Path: "/v1/map", Method: "POST"},
+	constant.EndpointTypeTavilyCrawl:           {Path: "/v1/crawl", Method: "POST"},
 	constant.EndpointTypeVertexNative:          {Path: "/v1/models/{model}:{action}", Method: "POST"},
 	constant.EndpointTypeTypeSafeSystemOne:     {Path: "/v1/systemone", Method: "POST"},
 	constant.EndpointTypeOpenAI:                {Path: "/v1/chat/completions", Method: "POST"},
@@ -41,7 +45,7 @@ func GetDefaultEndpointInfo(et constant.EndpointType) (EndpointInfo, bool) {
 // may use a non-streaming sample even when a provider also supports streaming.
 func ChannelTestEndpointSupportsStream(et constant.EndpointType) bool {
 	switch et {
-	case constant.EndpointTypeVertexNative:
+	case constant.EndpointTypeTavilySearch, constant.EndpointTypeTavilyExtract, constant.EndpointTypeTavilyMap, constant.EndpointTypeTavilyCrawl, constant.EndpointTypeVertexNative:
 		return false
 	case constant.EndpointTypeTypeSafeSystemOne, constant.EndpointTypeOpenAIDecisions, constant.EndpointTypeGeminiDecisions,
 		constant.EndpointTypeOpenAIResponseCompact, constant.EndpointTypeModerations,

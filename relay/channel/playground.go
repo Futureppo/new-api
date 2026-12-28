@@ -11,6 +11,9 @@ import (
 // an explicit playground request to a different conversational API.
 func matchesPlaygroundPath(endpoint constant.EndpointType, path string) bool {
 	path = strings.TrimRight(path, "/")
+	if constant.IsTavilyEndpoint(endpoint) {
+		return strings.HasSuffix(path, "/"+strings.TrimPrefix(string(endpoint), "tavily-"))
+	}
 	switch endpoint {
 	case constant.EndpointTypeOpenAI:
 		return strings.HasSuffix(path, "/chat/completions")

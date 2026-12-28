@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 
+import { tavilyLabel } from '../../../../helpers/tavily';
 import React from 'react';
 import SelectableButtonGroup from '../../../common/ui/SelectableButtonGroup';
 
@@ -66,7 +67,7 @@ const PricingEndpointTypes = ({
 
   // 端点类型显示名称映射
   const getEndpointTypeLabel = (endpointType) => {
-    return endpointType;
+    return tavilyLabel(endpointType);
   };
 
   const availableEndpointTypes = getAllEndpointTypes();

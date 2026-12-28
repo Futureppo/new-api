@@ -161,6 +161,7 @@ type RelayInfo struct {
 	PriceData types.PriceData
 	// Set only after a successful upstream media response reports billable units.
 	NonTokenUsage bool
+	TavilyCredits int
 
 	// TieredBillingSnapshot is a frozen snapshot of tiered billing rules
 	// captured at pre-consume time. Non-nil only when billing mode is "tiered_expr".
@@ -601,6 +602,11 @@ func GenRelayInfo(c *gin.Context, relayFormat types.RelayFormat, request dto.Req
 	var info *RelayInfo
 	var err error
 	switch relayFormat {
+	case types.RelayFormatTavily:
+		info = genBaseRelayInfo(c, request)
+		info.RelayFormat = relayFormat
+		info.RelayMode = relayconstant.RelayModeTavily
+		info.DisablePing = true
 	case types.RelayFormatTypeSafe:
 		info = genBaseRelayInfo(c, request)
 		info.RelayFormat = relayFormat

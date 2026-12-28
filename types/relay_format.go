@@ -3,6 +3,7 @@ package types
 type RelayFormat string
 
 const (
+	RelayFormatTavily                    RelayFormat = "tavily"
 	RelayFormatTypeSafe                  RelayFormat = "typesafe"
 	RelayFormatOpenAI                    RelayFormat = "openai"
 	RelayFormatClaude                                = "claude"

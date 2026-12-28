@@ -1,5 +1,15 @@
 {
   "translation": {
+    "填写 Tavily API Key，默认地址为 https://api.tavily.com。支持搜索、正文提取、站点地图、抓取及聊天调用，按实际消耗的 credits 计费。": "Nhập khóa API Tavily. Địa chỉ mặc định là https://api.tavily.com. Có thể tìm kiếm, trích xuất, lập sơ đồ và thu thập dữ liệu trực tiếp hoặc qua trò chuyện. Tính phí theo số credit thực tế.",
+    "按 credit 计费": "Theo credit",
+    "按 Tavily 返回的实际 credits 结算。": "Tính phí theo số credit thực tế do Tavily trả về.",
+    "搜索深度": "Độ sâu tìm kiếm",
+    "提取深度": "Độ sâu trích xuất",
+    "页面上限": "Giới hạn trang",
+    "抓取指令": "Chỉ dẫn thu thập dữ liệu",
+    "网址（每行一条）": "URL (mỗi dòng một địa chỉ)",
+    "Tavily API Key (tvly-...)": "Tavily API Key (tvly-...)",
+    "URL": "URL",
     "令牌配置已覆盖，密钥保持不变": "Đã ghi đè cấu hình mã thông báo; khóa không đổi",
     "令牌已恢复，配置已更新": "Đã khôi phục mã thông báo và cập nhật cấu hình",
     "同一账户下已有密钥将覆盖配置，已删除的令牌将恢复，历史用量保留": "Khóa đã có trong cùng tài khoản sẽ ghi đè cấu hình; mã thông báo đã xóa sẽ được khôi phục và giữ lịch sử sử dụng",

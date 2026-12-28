@@ -259,9 +259,23 @@ func getModelRequest(c *gin.Context) (*ModelRequest, bool, error) {
 		}
 		c.Set("platform", string(constant.TaskPlatformSuno))
 		c.Set("relay_mode", relayMode)
-	} else if strings.HasPrefix(c.Request.URL.Path, "/v1/search") {
-		modelRequest.Model = openailocalmodel.ModelSearch
-		c.Set("relay_mode", relayconstant.RelayModeOpenAILocalSearch)
+	} else if endpoint := constant.TavilyEndpointForPath(c.Request.URL.Path); endpoint != "" {
+		var input struct {
+			Model string
+			Query *string
+		}
+		if c.Request.Body != nil && c.Request.Body != http.NoBody {
+			if err := common.UnmarshalBodyReusable(c, &input); err != nil {
+				return nil, false, err
+			}
+		}
+		modelRequest.Model = input.Model
+		if modelRequest.Model == "" {
+			modelRequest.Model = string(endpoint)
+			if endpoint == constant.EndpointTypeTavilySearch && input.Query == nil {
+				modelRequest.Model = openailocalmodel.ModelSearch
+			}
+		}
 	} else if strings.HasPrefix(c.Request.URL.Path, "/v1/ppt/generations") {
 		modelRequest.Model = openailocalmodel.ModelPPT
 	} else if strings.HasPrefix(c.Request.URL.Path, "/v1/psd/generations") {

@@ -561,7 +561,12 @@ func DoRequest(c *gin.Context, req *http.Request, info *common.RelayInfo) (*http
 	return doRequest(c, req, info)
 }
 func doRequest(c *gin.Context, req *http.Request, info *common.RelayInfo) (*http.Response, error) {
-	if endpoint := projectconstant.EndpointType(common2.GetContextKeyString(c, projectconstant.ContextKeyPlaygroundEndpoint)); !matchesPlaygroundPath(endpoint, req.URL.Path) {
+	endpoint := projectconstant.EndpointType(common2.GetContextKeyString(c, projectconstant.ContextKeyPlaygroundEndpoint))
+	if endpoint == projectconstant.EndpointTypeOpenAI && info.ChannelMeta != nil && info.ChannelType == projectconstant.ChannelTypeTavily {
+		// Chat is converted locally and always goes to a native Tavily path.
+		endpoint = projectconstant.EndpointType(info.UpstreamModelName)
+	}
+	if !matchesPlaygroundPath(endpoint, req.URL.Path) {
 		return nil, fmt.Errorf("所选渠道实际请求路径不支持该协议")
 	}
 	var client *http.Client

@@ -83,7 +83,26 @@ func geminiRelayHandler(c *gin.Context, info *relaycommon.RelayInfo) *types.NewA
 	return err
 }
 
+// Search shares one public path, but routing and model permissions are
+// resolved by Distribute before choosing the provider's request schema.
+func RelaySearch(c *gin.Context) {
+	switch common.GetContextKeyInt(c, constant.ContextKeyChannelType) {
+	case constant.ChannelTypeTavily:
+		Relay(c, types.RelayFormatTavily)
+	case constant.ChannelTypeOpenAILocal:
+		Relay(c, types.RelayFormatOpenAILocalSearch)
+	default:
+		c.JSON(http.StatusBadRequest, gin.H{"error": types.OpenAIError{Message: "Search requires a Tavily or OpenAI-local channel", Type: "invalid_request_error"}})
+	}
+}
+
 func Relay(c *gin.Context, relayFormat types.RelayFormat) {
+	isTavily := common.GetContextKeyInt(c, constant.ContextKeyChannelType) == constant.ChannelTypeTavily
+	chat := relayFormat == types.RelayFormatOpenAI && relayconstant.Path2RelayMode(c.Request.URL.Path) == relayconstant.RelayModeChatCompletions
+	if (isTavily && !chat && relayFormat != types.RelayFormatTavily) || (!isTavily && relayFormat == types.RelayFormatTavily) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": types.OpenAIError{Message: "Tavily requires a matching native endpoint or Chat Completions", Type: "invalid_request_error"}})
+		return
+	}
 	defer func() {
 		if err := relaycommon.FinalizeRelayResponse(c); err != nil {
 			logger.LogError(c, "failed to finalize relay response: "+err.Error())
@@ -260,7 +279,8 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 	if priceData.FreeModel {
 		logger.LogInfo(c, fmt.Sprintf("模型 %s 免费，跳过预扣费", relayInfo.OriginModelName))
-	} else {
+	} else if !isTavily {
+		// Tavily reserves credits after applying the selected channel's overrides.
 		newAPIError = service.PreConsumeBilling(c, priceData.QuotaToPreConsume, relayInfo)
 		if newAPIError != nil {
 			return
@@ -318,12 +338,16 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		}
 		c.Request.Body = io.NopCloser(bodyStorage)
 
-		switch relayFormat {
-		case types.RelayFormatOpenAIRealtime:
+		switch {
+		case isTavily != (channel.Type == constant.ChannelTypeTavily):
+			newAPIError = types.NewErrorWithStatusCode(errors.New("incompatible Tavily retry channel"), types.ErrorCodeInvalidRequest, http.StatusBadGateway)
+		case isTavily:
+			newAPIError = relay.TavilyHelper(c, relayInfo)
+		case relayFormat == types.RelayFormatOpenAIRealtime:
 			newAPIError = relay.WssHelper(c, relayInfo)
-		case types.RelayFormatClaude:
+		case relayFormat == types.RelayFormatClaude:
 			newAPIError = relay.ClaudeHelper(c, relayInfo)
-		case types.RelayFormatGemini:
+		case relayFormat == types.RelayFormatGemini:
 			newAPIError = geminiRelayHandler(c, relayInfo)
 		default:
 			newAPIError = relayHandler(c, relayInfo)

@@ -33,6 +33,7 @@ import (
 	"github.com/QuantumNous/new-api/relay/channel/openrouter"
 	"github.com/QuantumNous/new-api/relay/channel/qianwen"
 	"github.com/QuantumNous/new-api/relay/channel/selfhost"
+	"github.com/QuantumNous/new-api/relay/channel/tavily"
 	"github.com/QuantumNous/new-api/relay/channel/typesafe"
 	"github.com/QuantumNous/new-api/relay/channel/vertex"
 	"github.com/QuantumNous/new-api/relay/channel/xfyun_maas"
@@ -438,6 +439,9 @@ func fetchCohereModelIDs(channel *model.Channel, baseURL string, key string) ([]
 func fetchChannelModelIDsWithKeyContext(ctx context.Context, channel *model.Channel, baseURL string, key string, customModelListURL string) ([]string, error) {
 	if channel == nil {
 		return nil, fmt.Errorf("channel is nil")
+	}
+	if channel.Type == constant.ChannelTypeTavily && strings.TrimSpace(customModelListURL) == "" {
+		return append([]string(nil), tavily.ModelList...), nil
 	}
 	if channel.Type == constant.ChannelTypeBilibiliWeb && strings.TrimSpace(customModelListURL) == "" {
 		if err := bilibili.ValidateBaseURL(baseURL); err != nil {

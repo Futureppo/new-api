@@ -83,6 +83,13 @@ export function playgroundTemplate(
         return { requests: [{ content: contents[0] }] };
       if (action === 'rawPredict') return { messages, max_tokens: 256 };
       return { contents };
+    case 'tavily-search':
+      return { query: 'Tavily', search_depth: 'basic', max_results: 5, include_usage: true };
+    case 'tavily-extract':
+      return { urls: ['https://docs.tavily.com'], extract_depth: 'basic', include_usage: true };
+    case 'tavily-map':
+    case 'tavily-crawl':
+      return { url: 'https://docs.tavily.com', limit: 5, include_usage: true };
     case 'typesafe-systemone':
       return {
         state: 'Have a nice day.',

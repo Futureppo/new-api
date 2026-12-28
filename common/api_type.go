@@ -7,6 +7,8 @@ func ChannelType2APIType(channelType int) (int, bool) {
 	switch channelType {
 	case constant.ChannelTypeBilibili:
 		apiType = constant.APITypeBilibili
+	case constant.ChannelTypeTavily:
+		apiType = constant.APITypeTavily
 	case constant.ChannelTypeBilibiliWeb:
 		apiType = constant.APITypeBilibiliWeb
 	case constant.ChannelTypeQianwenAI:

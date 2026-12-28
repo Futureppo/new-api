@@ -6,6 +6,7 @@ import (
 
 // 简化的供应商映射规则
 var defaultVendorRules = map[string]string{
+	"tavily-":  "Tavily",
 	"gpt":      "OpenAI",
 	"dall-e":   "OpenAI",
 	"agnes":    "Agnes AI",

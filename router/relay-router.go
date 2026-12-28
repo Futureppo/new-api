@@ -127,10 +127,10 @@ func SetRelayRouter(router *gin.Engine) {
 			controller.Relay(c, types.RelayFormatOpenAIResponsesCompaction)
 		})
 
-		// OpenAI-local search
-		httpRouter.POST("/search", func(c *gin.Context) {
-			controller.Relay(c, types.RelayFormatOpenAILocalSearch)
-		})
+		httpRouter.POST("/search", controller.RelaySearch)
+		for _, path := range []string{"/extract", "/map", "/crawl"} {
+			httpRouter.POST(path, func(c *gin.Context) { controller.Relay(c, types.RelayFormatTavily) })
+		}
 
 		httpRouter.POST("/images", controller.RelayOpenRouterImages)
 

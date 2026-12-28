@@ -101,6 +101,8 @@ func TestEveryExplicitEndpointReachesUpstreamRegardlessOfChannelType(t *testing.
 		{"image-generation", "/v1/images/generations"}, {"audio-speech", "/v1/audio/speech"},
 		{"audio-transcription", "/v1/audio/transcriptions"}, {"openai-video", "/v1/videos"},
 		{"batch-generation", "/v1/batch/generations"},
+		{"tavily-search", "/v1/search"}, {"tavily-extract", "/v1/extract"},
+		{"tavily-map", "/v1/map"}, {"tavily-crawl", "/v1/crawl"},
 	}
 	for _, channelType := range []int{constant.ChannelTypeOpenAI, constant.ChannelTypeTypeSafe, constant.ChannelTypeMidjourney} {
 		ch.Type = channelType

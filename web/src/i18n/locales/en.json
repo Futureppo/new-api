@@ -1,5 +1,15 @@
 {
   "translation": {
+    "填写 Tavily API Key，默认地址为 https://api.tavily.com。支持搜索、正文提取、站点地图、抓取及聊天调用，按实际消耗的 credits 计费。": "Enter your Tavily API key. The default URL is https://api.tavily.com. Search, Extract, Map and Crawl are available directly and via Chat Completions. Billing uses actual credits.",
+    "按 credit 计费": "Per credit",
+    "按 Tavily 返回的实际 credits 结算。": "Billed using the credits reported by Tavily.",
+    "搜索深度": "Search depth",
+    "提取深度": "Extraction depth",
+    "页面上限": "Page limit",
+    "抓取指令": "Crawl instructions",
+    "网址（每行一条）": "URLs (one per line)",
+    "Tavily API Key (tvly-...)": "Tavily API Key (tvly-...)",
+    "URL": "URL",
     "令牌配置已覆盖，密钥保持不变": "Token settings overwritten; the key is unchanged",
     "令牌已恢复，配置已更新": "Token restored and settings updated",
     "同一账户下已有密钥将覆盖配置，已删除的令牌将恢复，历史用量保留": "An existing key in your account overwrites its settings; deleted tokens are restored and usage history is preserved",

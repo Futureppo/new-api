@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { isTavilyModel } from '../../../../helpers/tavily';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { API, showError, showSuccess } from '../../../../helpers';
 import { PRICE_INPUT_PATTERN, isCompletePrice } from '../negativePricing';
@@ -306,6 +307,7 @@ export const buildSummaryText = (model, t) => {
   }
 
   if (model.billingMode === 'per-request' && hasValue(model.fixedPrice)) {
+    if (isTavilyModel(model.name)) return `$${model.fixedPrice} / credit`;
     return `${t('按次')} $${model.fixedPrice} / ${t('次')}${requestRuleSuffix}`;
   }
 

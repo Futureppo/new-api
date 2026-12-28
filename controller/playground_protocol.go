@@ -30,6 +30,10 @@ import (
 )
 
 var playgroundFormats = map[constant.EndpointType]types.RelayFormat{
+	constant.EndpointTypeTavilySearch:          types.RelayFormatTavily,
+	constant.EndpointTypeTavilyExtract:         types.RelayFormatTavily,
+	constant.EndpointTypeTavilyMap:             types.RelayFormatTavily,
+	constant.EndpointTypeTavilyCrawl:           types.RelayFormatTavily,
 	constant.EndpointTypeOpenAI:                types.RelayFormatOpenAI,
 	constant.EndpointTypeCohereChat:            types.RelayFormatOpenAI,
 	constant.EndpointTypeOpenAIResponse:        types.RelayFormatOpenAIResponses,
@@ -122,19 +126,7 @@ func playgroundScope(c *gin.Context, group string) (string, []string, bool) {
 }
 
 func playgroundMappedModel(ch *model.Channel, name string) string {
-	var mapping map[string]string
-	if raw := ch.GetModelMapping(); raw != "" {
-		_ = common.UnmarshalJsonStr(raw, &mapping)
-	}
-	seen := map[string]bool{}
-	for {
-		next := mapping[name]
-		if next == name || next == "" || seen[next] {
-			return name
-		}
-		seen[name] = true
-		name = next
-	}
+	return model.ResolveMappedModel(ch.GetModelMapping(), name)
 }
 
 func playgroundChannelOptions(ch *model.Channel, name string) map[constant.EndpointType]playgroundEndpointOption {

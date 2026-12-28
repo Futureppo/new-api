@@ -142,6 +142,7 @@ const MODAL_CHANNEL_TYPE = 69;
 
 const KILO_CHANNEL_TYPE = 70;
 const TYPESAFE_CHANNEL_TYPE = 71;
+const TAVILY_CHANNEL_TYPE = 80;
 const MIMO_CHANNEL_TYPE = 72;
 const CLINE_CHANNEL_TYPE = 73;
 const XFYUN_MAAS_CHANNEL_TYPE = 74;
@@ -166,6 +167,8 @@ const getServiceAccountKeyType = (type, keyType) =>
 function type2secretPrompt(type) {
   // inputs.type === 15 ? '按照如下格式输入：APIKey|SecretKey' : (inputs.type === 18 ? '按照如下格式输入：APPID|APISecret|APIKey' : '请输入渠道对应的鉴权密钥')
   switch (type) {
+    case TAVILY_CHANNEL_TYPE:
+      return 'Tavily API Key (tvly-...)';
     case 75:
     case 76:
     case BILIBILI_CHANNEL_TYPE:
@@ -698,6 +701,7 @@ const EditChannelModal = (props) => {
       name === 'base_url' &&
       value.endsWith('/v1') &&
       inputs.type !== 3 &&
+      inputs.type !== TAVILY_CHANNEL_TYPE &&
       inputs.type !== TYPESAFE_CHANNEL_TYPE &&
       inputs.type !== MIMO_CHANNEL_TYPE &&
       inputs.type !== BILIBILI_CHANNEL_TYPE &&
@@ -732,11 +736,14 @@ const EditChannelModal = (props) => {
           localModels = getChannelModels(value);
           setInputs((prev) => ({ ...prev, models: [], azure_region: '', azure_region_source: '' }));
           break;
+        case TAVILY_CHANNEL_TYPE:
         case BILIBILI_CHANNEL_TYPE:
         case BILIBILI_WEB_CHANNEL_TYPE:
           localModels = getChannelModels(value);
           if (!isEdit) {
-            const testModel = value === BILIBILI_WEB_CHANNEL_TYPE
+            const testModel = value === TAVILY_CHANNEL_TYPE
+              ? 'tavily-search'
+              : value === BILIBILI_WEB_CHANNEL_TYPE
               ? BILIBILI_WEB_TEST_MODEL
               : inputs.test_model || BILIBILI_TEST_MODEL;
             setInputs((prev) => ({
@@ -4558,6 +4565,16 @@ const EditChannelModal = (props) => {
                         />
                       )}
 
+                      {inputs.type === TAVILY_CHANNEL_TYPE && (
+                        <Banner
+                          type='info'
+                          description={t(
+                            '填写 Tavily API Key，默认地址为 https://api.tavily.com。支持搜索、正文提取、站点地图、抓取及聊天调用，按实际消耗的 credits 计费。',
+                          )}
+                          className='!rounded-lg'
+                        />
+                      )}
+
                       {inputs.type === TYPESAFE_CHANNEL_TYPE && (
                         <Banner
                           type='info'
@@ -4693,6 +4710,8 @@ const EditChannelModal = (props) => {
                               placeholder={
                                 isSelfHostedChannel(inputs.type)
                                   ? 'https://your-server.example/prefix/v1'
+                                  : inputs.type === TAVILY_CHANNEL_TYPE
+                                  ? 'https://api.tavily.com'
                                   : inputs.type === TYPESAFE_CHANNEL_TYPE
                                   ? 'https://api.typesafe.ai'
                                   : inputs.type === CLINE_CHANNEL_TYPE

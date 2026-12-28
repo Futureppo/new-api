@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 
+import { tavilyLabel, usesTavilyCredits } from '../../../../../helpers/tavily';
 import React from 'react';
 import { Tag, Space, Tooltip } from '@douyinfe/semi-ui';
 import { IconHelpCircle } from '@douyinfe/semi-icons';
@@ -32,12 +33,12 @@ import {
   renderDescription,
 } from '../../../../common/ui/RenderUtils';
 
-function renderQuotaType(type, t) {
+function renderQuotaType(type, t, record) {
   switch (type) {
     case 1:
       return (
         <Tag color='teal' shape='circle'>
-          {t('按次计费')}
+          {usesTavilyCredits(record) ? t('按 credit 计费') : t('按次计费')}
         </Tag>
       );
     case 0:
@@ -93,7 +94,7 @@ function renderSupportedEndpoints(endpoints) {
     <Space wrap>
       {endpoints.map((endpoint, idx) => (
         <Tag key={endpoint} color={stringToColor(endpoint)} shape='circle'>
-          {endpoint}
+          {tavilyLabel(endpoint)}
         </Tag>
       ))}
     </Space>
@@ -157,7 +158,7 @@ export const getPricingTableColumns = ({
     title: t('计费类型'),
     dataIndex: 'quota_type',
     render: (text, record, index) => {
-      return renderQuotaType(parseInt(text), t);
+      return renderQuotaType(parseInt(text), t, record);
     },
     sorter: (a, b) => a.quota_type - b.quota_type,
   };

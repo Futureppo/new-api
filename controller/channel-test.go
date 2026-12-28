@@ -27,6 +27,7 @@ import (
 	"github.com/QuantumNous/new-api/relay/channel/bilibili_web"
 	"github.com/QuantumNous/new-api/relay/channel/gmicloud"
 	"github.com/QuantumNous/new-api/relay/channel/mistral"
+	"github.com/QuantumNous/new-api/relay/channel/tavily"
 	vertexchannel "github.com/QuantumNous/new-api/relay/channel/vertex"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
@@ -301,7 +302,7 @@ func normalizeChannelTestEndpoint(channel *model.Channel, modelName, endpointTyp
 			return string(endpoints[0])
 		}
 	}
-	if channel != nil && channel.Type == constant.ChannelTypeQianwenAI {
+	if channel != nil && (channel.Type == constant.ChannelTypeQianwenAI || channel.Type == constant.ChannelTypeTavily) {
 		// Select the protocol using the mapped model, while retaining the client
 		// alias on the real request and its billing snapshot.
 		mappingContext, _ := gin.CreateTestContext(httptest.NewRecorder())
@@ -434,6 +435,9 @@ func testChannel(channel *model.Channel, testModel string, endpointType string, 
 			if len(models) > 0 {
 				testModel = strings.TrimSpace(models[0])
 			}
+			if channel.Type == constant.ChannelTypeTavily && (testModel == "" || lo.Contains(models, string(constant.EndpointTypeTavilySearch))) {
+				testModel = string(constant.EndpointTypeTavilySearch)
+			}
 			if testModel == "" {
 				testModel = "gpt-4o-mini"
 				if channel.Type == constant.ChannelTypeTypeSafe {
@@ -547,6 +551,8 @@ func testChannel(channel *model.Channel, testModel string, endpointType string, 
 	// 根据指定的端点类型设置 relayFormat
 	if endpointType != "" {
 		switch constant.EndpointType(endpointType) {
+		case constant.EndpointTypeTavilySearch, constant.EndpointTypeTavilyExtract, constant.EndpointTypeTavilyMap, constant.EndpointTypeTavilyCrawl:
+			relayFormat = types.RelayFormatTavily
 		case constant.EndpointTypeTypeSafeSystemOne:
 			relayFormat = types.RelayFormatTypeSafe
 		case constant.EndpointTypeOpenAI, constant.EndpointTypeCohereChat:
@@ -720,7 +726,7 @@ func testChannel(channel *model.Channel, testModel string, endpointType string, 
 	switch info.RelayMode {
 	case relayconstant.RelayModeDecisions:
 		convertedRequest = request
-	case relayconstant.RelayModeTypeSafeSystemOne:
+	case relayconstant.RelayModeTavily, relayconstant.RelayModeTypeSafeSystemOne:
 		convertedRequest = request
 	case relayconstant.RelayModeAudioSpeech, relayconstant.RelayModeAudioTranscription, relayconstant.RelayModeAudioTranslation:
 		if audioReq, ok := request.(*dto.AudioRequest); ok {
@@ -902,6 +908,19 @@ func testChannel(channel *model.Channel, testModel string, endpointType string, 
 			return testResult{context: c, localErr: err, newAPIError: types.NewErrorWithStatusCode(err, types.ErrorCodeInvalidRequest, http.StatusBadRequest, types.ErrOptionWithSkipRetry())}
 		}
 	}
+	if channel.Type == constant.ChannelTypeTavily {
+		op := constant.EndpointType(info.UpstreamModelName)
+		if directEndpoint {
+			op = constant.EndpointType(endpointType)
+		}
+		jsonData, _, err = tavily.Prepare(op, jsonData)
+		if err != nil {
+			return testResult{context: c, localErr: err}
+		}
+		if !priceData.UsePrice {
+			return testResult{context: c, localErr: errors.New("configure a Tavily price per credit")}
+		}
+	}
 	if channel.Type == constant.ChannelTypeAzure && !isMultipart {
 		jsonData, err = prepareAzureChannelTestRequest(info, jsonData)
 		if err != nil {
@@ -1034,7 +1053,7 @@ func testChannel(channel *model.Channel, testModel string, endpointType string, 
 		common.SysLog(fmt.Sprintf("testing channel #%d, response: \n%s", channel.Id, string(respBody)))
 	}
 	upstreamModel := extractTestUpstreamModel(responseCapture.Snapshot().UpstreamResponseBody)
-	if upstreamModel == "" && info.RelayMode == relayconstant.RelayModeAudioSpeech {
+	if upstreamModel == "" && (info.RelayMode == relayconstant.RelayModeAudioSpeech || channel.Type == constant.ChannelTypeTavily) {
 		upstreamModel = info.UpstreamModelName
 	}
 	testSucceeded = true
@@ -1341,6 +1360,9 @@ func attachTestBillingRequestInput(info *relaycommon.RelayInfo, request dto.Requ
 }
 
 func settleTestQuota(info *relaycommon.RelayInfo, priceData types.PriceData, usage *dto.Usage) (int, *billingexpr.TieredResult) {
+	if info != nil && info.ChannelMeta != nil && info.ChannelType == constant.ChannelTypeTavily {
+		return info.PriceData.Quota, nil
+	}
 	if usage != nil && info != nil && info.TieredBillingSnapshot != nil {
 		isClaudeUsageSemantic := usage.UsageSemantic == "anthropic" || info.GetFinalRequestRelayFormat() == types.RelayFormatClaude
 		usedVars := billingexpr.UsedVars(info.TieredBillingSnapshot.ExprString)
@@ -1365,6 +1387,9 @@ func settleTestQuota(info *relaycommon.RelayInfo, priceData types.PriceData, usa
 func buildTestLogOther(c *gin.Context, info *relaycommon.RelayInfo, priceData types.PriceData, usage *dto.Usage, tieredResult *billingexpr.TieredResult) map[string]interface{} {
 	other := service.GenerateTextOtherInfo(c, info, priceData.ModelRatio, priceData.GroupRatioInfo.GroupRatio, priceData.CompletionRatio,
 		usage.PromptTokensDetails.CachedTokens, priceData.CacheRatio, priceData.ModelPrice, priceData.GroupRatioInfo.GroupSpecialRatio)
+	if info.ChannelMeta != nil && info.ChannelType == constant.ChannelTypeTavily {
+		other["tavily_credits"] = info.TavilyCredits
+	}
 	if tieredResult != nil {
 		service.InjectTieredBillingInfo(other, info, tieredResult)
 	}
@@ -1502,6 +1527,13 @@ func detectErrorMessageFromJSONBytes(jsonBytes []byte) string {
 }
 
 func buildTestRequest(model string, endpointType string, channel *model.Channel, isStream bool) dto.Request {
+	if channel != nil && channel.Type == constant.ChannelTypeTavily {
+		endpoint := constant.EndpointType(endpointType)
+		if endpoint == constant.EndpointTypeOpenAI || endpoint == "" {
+			endpoint = constant.EndpointType(playgroundMappedModel(channel, model))
+		}
+		return tavily.TestRequest(model, endpoint, endpointType == string(constant.EndpointTypeOpenAI), isStream)
+	}
 	if channel != nil && channel.Type == constant.ChannelTypeBilibiliWeb && constant.IsBilibiliWebEchoModel(model) {
 		return bilibili_web.EchoTestRequest(model)
 	}
@@ -1832,6 +1864,9 @@ func TestChannel(c *gin.Context) {
 	}
 	if result.usage != nil {
 		resp["usage"] = result.usage
+		if info := relaycommon.GetRelayInfo(result.context); info != nil && info.ChannelMeta != nil && info.ChannelType == constant.ChannelTypeTavily {
+			resp["usage"] = gin.H{"credits": info.TavilyCredits}
+		}
 	}
 	if result.responseSummary != nil {
 		resp["response_summary"] = result.responseSummary

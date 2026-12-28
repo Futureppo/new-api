@@ -17,10 +17,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 
+import { tavilyEndpoints, tavilyLabel } from './tavily';
 // Every channel displays this full catalog. Stream capability is resolved
 // separately for the test dialog and request sender (including batch tests).
 export const CHANNEL_TEST_ENDPOINTS = [
   { value: '', label: '', stream: true },
+  ...Object.entries(tavilyEndpoints).map(([value, { path }]) => ({
+    value,
+    label: `${tavilyLabel(value)} (${path})`,
+    stream: false,
+  })),
   {
     value: 'vertex-native',
     label: 'Vertex Native (/v1/models/{model}:{action})',
@@ -113,7 +119,7 @@ export function getChannelTestEndpoints(t) {
 
 export function channelTestSupportsStream(channelType, endpointType) {
   const type = Number(channelType);
-  if (type === 71 && endpointType === '') return false;
+  if ((type === 71 || type === 80) && endpointType === '') return false;
   if (type === 77 && endpointType === 'audio-speech') return true;
   return CHANNEL_TEST_ENDPOINTS.some(
     (endpoint) => endpoint.value === endpointType && endpoint.stream,

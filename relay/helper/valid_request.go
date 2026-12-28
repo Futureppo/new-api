@@ -41,6 +41,10 @@ func GetAndValidateRequest(c *gin.Context, format types.RelayFormat) (request dt
 			err = types.NewErrorWithStatusCode(err, types.ErrorCodeInvalidRequest, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
 		}
 		request = r
+	case types.RelayFormatTavily:
+		r := &dto.TavilyRequest{}
+		err = common.UnmarshalBodyReusable(c, r)
+		request = r
 	case types.RelayFormatTypeSafe:
 		r := &dto.TypeSafeRequest{}
 		err = common.UnmarshalBodyReusable(c, r)

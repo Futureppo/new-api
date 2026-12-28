@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 
+import { tavilyEndpoints } from '../../../../helpers/tavily';
 import React, { useState, useRef, useEffect } from 'react';
 import JSONEditor from '../../../common/ui/JSONEditor';
 import {
@@ -41,6 +42,7 @@ const { Text, Title } = Typography;
 
 // Example endpoint template for quick fill
 const ENDPOINT_TEMPLATE = {
+  ...tavilyEndpoints,
   'typesafe-systemone': { path: '/v1/systemone', method: 'POST' },
   openai: { path: '/v1/chat/completions', method: 'POST' },
   'openai-response': { path: '/v1/responses', method: 'POST' },

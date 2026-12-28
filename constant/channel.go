@@ -77,7 +77,8 @@ const (
 	ChannelTypeQianwenAI      = 77
 	ChannelTypeBilibili       = 78
 	ChannelTypeBilibiliWeb    = 79
-	ChannelTypeDummy          = ChannelTypeBilibiliWeb + 1 // this one is only for count, do not add any channel after this
+	ChannelTypeTavily         = 80
+	ChannelTypeDummy          = ChannelTypeTavily + 1 // this one is only for count, do not add any channel after this
 
 )
 
@@ -162,6 +163,7 @@ var ChannelBaseURLs = []string{
 	"https://maas.qianwenaiapi.com",        //77
 	"https://index-translate.bilibili.com", //78
 	"https://index-translate.bilibili.com", //79
+	"https://api.tavily.com",               //80
 }
 
 var ChannelTypeNames = map[int]string{
@@ -241,6 +243,7 @@ var ChannelTypeNames = map[int]string{
 	ChannelTypeQianwenAI:      "QianwenAI",
 	ChannelTypeBilibili:       "Bilibili",
 	ChannelTypeBilibiliWeb:    "Bilibili Web",
+	ChannelTypeTavily:         "Tavily",
 }
 
 func IsSelfHostedChannel(channelType int) bool {

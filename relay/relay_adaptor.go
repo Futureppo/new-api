@@ -55,6 +55,7 @@ import (
 	taskvertex "github.com/QuantumNous/new-api/relay/channel/task/vertex"
 	taskVidu "github.com/QuantumNous/new-api/relay/channel/task/vidu"
 	taskxai "github.com/QuantumNous/new-api/relay/channel/task/xai"
+	"github.com/QuantumNous/new-api/relay/channel/tavily"
 	"github.com/QuantumNous/new-api/relay/channel/tencent"
 	"github.com/QuantumNous/new-api/relay/channel/typesafe"
 	"github.com/QuantumNous/new-api/relay/channel/vertex"
@@ -84,6 +85,8 @@ func GetAdaptor(apiType int) channel.Adaptor {
 		return &xfyun_maas.Adaptor{}
 	case constant.APITypeMiMo:
 		return &mimo.Adaptor{}
+	case constant.APITypeTavily:
+		return &tavily.Adaptor{}
 	case constant.APITypeTypeSafe:
 		return &typesafe.Adaptor{}
 	case constant.APITypeAli:

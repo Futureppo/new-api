@@ -613,7 +613,9 @@ export const useLogsData = ({
         });
       }
       if (logs[i].type === 2) {
-        if (other?.billing_mode !== 'tiered_expr') {
+        if (other?.tavily_credits != null) {
+          expandDataLocal.push({ key: 'Tavily credits', value: String(other.tavily_credits) });
+        } else if (other?.billing_mode !== 'tiered_expr') {
           expandDataLocal.push({
             key: t('日志详情'),
             value: other?.claude
@@ -667,7 +669,9 @@ export const useLogsData = ({
             displayMode: billingDisplayMode,
           };
           const isTaskLog = other?.is_task === true || other?.task_id != null;
-          if (
+          if (other?.tavily_credits != null) {
+            content = `${other.tavily_credits} credits × $${other.model_price}/credit × ${other.group_ratio} = ${renderQuota(logs[i].quota, 6)}`;
+          } else if (
             isTaskLog &&
             (other?.use_price === false ||
               (other?.use_price == null && other?.model_price === -1))

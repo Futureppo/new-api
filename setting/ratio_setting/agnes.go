@@ -19,7 +19,7 @@ func loadWithAgnesDefaults(target *types.RWMap[string, float64], jsonStr string,
 		values = make(map[string]float64)
 	}
 	for name, value := range defaults {
-		if strings.HasPrefix(name, "agnes-") || strings.HasPrefix(name, "mimo-") || name == "jev-latest" || name == "jev-preview" || name == "jev-1.13.0" || name == "gemini-decision-1" {
+		if strings.HasPrefix(name, "tavily-") || strings.HasPrefix(name, "agnes-") || strings.HasPrefix(name, "mimo-") || name == "jev-latest" || name == "jev-preview" || name == "jev-1.13.0" || name == "gemini-decision-1" {
 			if _, exists := values[name]; !exists {
 				values[name] = value
 			}

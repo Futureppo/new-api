@@ -209,10 +209,12 @@ const ModelTestModal = ({
             )}
             {testResult.success && testResult.usage && (
               <Typography.Text type='tertiary' size='small'>
-                {t('用量：输入 {{input}}，输出 {{output}} token', {
-                  input: testResult.usage.prompt_tokens,
-                  output: testResult.usage.completion_tokens,
-                })}
+                {testResult.usage.credits != null
+                  ? `${testResult.usage.credits} credits`
+                  : t('用量：输入 {{input}}，输出 {{output}} token', {
+                      input: testResult.usage.prompt_tokens,
+                      output: testResult.usage.completion_tokens,
+                    })}
               </Typography.Text>
             )}
             {testResult.success && testResult.responseSummary && (

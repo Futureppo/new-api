@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 
+import { usesTavilyCredits } from '../../../../../helpers/tavily';
 import React from 'react';
 import {
   Card,
@@ -163,7 +164,7 @@ const PricingCardView = ({
     if (record.quota_type === 1) {
       billingTag = (
         <Tag key='billing' shape='circle' color='teal' size='small'>
-          {t('按次计费')}
+          {usesTavilyCredits(record) ? t('按 credit 计费') : t('按次计费')}
         </Tag>
       );
     } else if (record.quota_type === 0) {

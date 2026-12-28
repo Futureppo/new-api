@@ -449,6 +449,24 @@ func (channel *Channel) GetBaseURL() string {
 	return url
 }
 
+// ResolveMappedModel follows aliases for endpoint discovery. The relay validates
+// mapping cycles before any upstream request.
+func ResolveMappedModel(raw, name string) string {
+	var mapping map[string]string
+	if raw != "" {
+		_ = common.UnmarshalJsonStr(raw, &mapping)
+	}
+	seen := map[string]bool{}
+	for {
+		next := mapping[name]
+		if next == name || next == "" || seen[next] {
+			return name
+		}
+		seen[name] = true
+		name = next
+	}
+}
+
 func (channel *Channel) GetModelMapping() string {
 	if channel.ModelMapping == nil {
 		return ""

@@ -1,3 +1,4 @@
+import { isTavilyModel } from '../../helpers/tavily';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Button,
@@ -28,7 +29,22 @@ import {
 } from '../../helpers/playgroundImages';
 import PlaygroundImagePicker from './PlaygroundImagePicker';
 
+const siteControls = [
+  ['url', 'URL', 'text', true],
+  ['limit', '页面上限', 'number'],
+  ['instructions', '抓取指令', 'textarea'],
+];
+const extractDepth = ['extract_depth', '提取深度', ['basic', 'advanced']];
+
 const controls = {
+  'tavily-search': [
+    ['query', '查询', 'textarea', true],
+    ['search_depth', '搜索深度', ['basic', 'advanced', 'fast', 'ultra-fast']],
+    ['max_results', '返回条数', 'number'],
+  ],
+  'tavily-extract': [['urls', '网址（每行一条）', 'lines', true], extractDepth],
+  'tavily-map': siteControls,
+  'tavily-crawl': [...siteControls, extractDepth],
   'image-generation': [
     ['prompt', '提示词', 'textarea', true],
     ['size', '尺寸'],
@@ -218,6 +234,7 @@ function ToolResult({ data, endpoint, family, documents }) {
             ].filter(Array.isArray),
           )
       : null;
+  const tavily = isTavilyModel(endpoint) && Array.isArray(record.results);
   const ranking =
     endpoint.includes('rerank') && Array.isArray(record.results)
       ? record.results
@@ -237,6 +254,31 @@ function ToolResult({ data, endpoint, family, documents }) {
     (family === 'video' && record.done === false ? 'queued' : '');
   return (
     <div className='space-y-3'>
+      {tavily && (
+        <div className='space-y-3 break-words text-sm'>
+          {record.usage?.credits != null && (
+            <Typography.Text type='secondary'>
+              {record.usage.credits} credits
+            </Typography.Text>
+          )}
+          {record.results.map((item, index) => {
+            const url = typeof item === 'string' ? item : item.url;
+            return (
+              <div key={index} className='space-y-1'>
+                <a href={/^https?:\/\//i.test(url) ? url : undefined} target='_blank' rel='noreferrer'>
+                  {index + 1}. {item.title || url}
+                </a>
+                <div className='max-h-64 overflow-auto whitespace-pre-wrap'>
+                  {item.content || item.raw_content}
+                </div>
+              </div>
+            );
+          })}
+          {record.failed_results?.map((item, index) => (
+            <div key={index} className='text-red-500'>{item.url} — {item.error}</div>
+          ))}
+        </div>
+      )}
       {taskStatus && (
         <Typography.Text>
           {t('任务状态')} {taskStatus}
@@ -360,6 +402,7 @@ function ToolResult({ data, endpoint, family, documents }) {
           (!type || urls.length === 0) &&
           !transcript &&
           !Array.isArray(vectors) &&
+          !tavily &&
           !ranking &&
           !moderation &&
           !taskStatus &&
@@ -614,7 +657,7 @@ export default function PlaygroundTool({
         if (!body || typeof body !== 'object' || Array.isArray(body))
           throw new Error(t('请求体必须是 JSON 对象'));
       } else {
-        body = {};
+        body = isTavilyModel(endpoint) ? { include_usage: true } : {};
         for (const [key, , kind, required] of fields) {
           if (kind === 'file' || (key === 'query' && queryFile)) continue;
           const value =
@@ -949,7 +992,8 @@ export default function PlaygroundTool({
                   <InputNumber
                     value={values[name]}
                     onChange={(value) => changeValue(name, value)}
-                    min={1}
+                    min={name === 'max_results' ? 0 : 1}
+                    max={name === 'max_results' ? 20 : undefined}
                     precision={0}
                   />
                 ) : Array.isArray(kind) ? (

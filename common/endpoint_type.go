@@ -70,6 +70,11 @@ func GetEndpointTypesByChannelType(channelType int, modelName string) []constant
 		return []constant.EndpointType{constant.EndpointTypeOpenAI, constant.EndpointTypeOpenAIResponse, constant.EndpointTypeAnthropic}
 	case constant.ChannelTypeMiMo:
 		return []constant.EndpointType{constant.EndpointTypeOpenAI, constant.EndpointTypeAnthropic}
+	case constant.ChannelTypeTavily:
+		if endpoint := constant.EndpointType(modelName); constant.IsTavilyEndpoint(endpoint) {
+			return []constant.EndpointType{endpoint, constant.EndpointTypeOpenAI}
+		}
+		return []constant.EndpointType{constant.EndpointTypeOpenAI}
 	case constant.ChannelTypeTypeSafe:
 		return []constant.EndpointType{constant.EndpointTypeTypeSafeSystemOne, constant.EndpointTypeOpenAIDecisions}
 	case constant.ChannelTypeJina:
