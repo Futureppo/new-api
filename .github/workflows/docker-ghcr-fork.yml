@@ -26,6 +26,9 @@ jobs:
           repo="${GITHUB_REPOSITORY,,}"
           image="ghcr.io/${repo}"
           version="custom-$(date +'%Y%m%d')-${GITHUB_SHA::7}"
+          if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            version="$GITHUB_REF_NAME"
+          fi
 
           {
             echo "image=$image"
