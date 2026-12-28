@@ -11,7 +11,7 @@ on:
 
 jobs:
   build:
-    if: github.event.created
+    if: github.repository == 'QuantumNous/new-api' && github.event.created
     strategy:
       matrix:
         # os: [macos-latest, windows-latest]

@@ -134,3 +134,7 @@ For request structs that are parsed from client JSON and then re-marshaled to up
 ### Rule 7: Billing Expression System — Read `pkg/billingexpr/expr.md`
 
 When working on tiered/dynamic billing (expression-based pricing), you MUST read `pkg/billingexpr/expr.md` first. It documents the design philosophy, expression language (variables, functions, examples), full system architecture (editor → storage → pre-consume → settlement → log display), token normalization rules (`p`/`c` auto-exclusion), quota conversion, and expression versioning. All code changes to the billing expression system must follow the patterns described in that document.
+
+### Rule 8: Releases for Futureppo/new-api
+
+在 Futureppo/new-api 发布新版本时，只通过 `docker-ghcr-fork.yml` 构建并推送 GHCR 的 `linux/amd64` Docker 镜像。保持独立二进制、Electron 和其他架构的发布工作流停用。推送标签前核对生效的发布工作流，发布后核对镜像标签和平台。
