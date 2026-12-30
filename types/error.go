@@ -53,6 +53,7 @@ const (
 	ErrorCodeGenRelayInfoFailed               ErrorCode = "gen_relay_info_failed"
 	ErrorCodeChannelDailySuccessLimitExceeded ErrorCode = "channel_daily_success_limit_exceeded"
 	ErrorCodeChannelRPMLimitExceeded          ErrorCode = "channel_rpm_limit_exceeded"
+	ErrorCodeChannelStreamOnly                ErrorCode = "channel_stream_only"
 
 	// channel error
 	ErrorCodeChannelNoAvailableKey        ErrorCode = "channel:no_available_key"

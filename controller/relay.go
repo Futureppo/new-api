@@ -169,6 +169,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 	defer func() {
 		if newAPIError != nil {
+			if errors.Is(newAPIError, relaycommon.ErrChannelStreamOnly) {
+				helper.ClearEventStreamHeaders(c)
+				relaycommon.WriteChannelStreamOnlyError(c, relayFormat)
+				return
+			}
 			logger.LogError(c, fmt.Sprintf("relay error: %s", relayErrorLogMessage(c, newAPIError)))
 			if c.GetBool("openrouter_response_committed") && c.Writer.Written() {
 				return
@@ -224,6 +229,12 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	relayInfo, err := relaycommon.GenRelayInfo(c, relayFormat, request, ws)
 	if err != nil {
 		newAPIError = types.NewError(err, types.ErrorCodeGenRelayInfoFailed)
+		return
+	}
+
+	clientStream := relayInfo.IsClientStream()
+	if !clientStream && selectedChannelRequiresStream(c) {
+		newAPIError = newChannelStreamOnlyError()
 		return
 	}
 
@@ -314,6 +325,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			break
 		}
 
+		if !clientStream && selectedChannelRequiresStream(c) {
+			newAPIError = newChannelStreamOnlyError()
+			break
+		}
+
 		reservation, reserveErr := reserveChannelDailySuccess(channel)
 		if reserveErr != nil {
 			if isChannelDailySuccessLimitError(reserveErr) && shouldSkipDailyLimitedChannel(c, channel) {
@@ -396,6 +412,20 @@ func addUsedChannel(c *gin.Context, channelId int) {
 	useChannel := c.GetStringSlice("use_channel")
 	useChannel = append(useChannel, fmt.Sprintf("%d", channelId))
 	c.Set("use_channel", useChannel)
+}
+
+// Distribute and getChannel both install the selected channel's settings before
+// RelayInfo.InitChannelMeta runs. On retries the previous ChannelMeta is stale.
+func selectedChannelRequiresStream(c *gin.Context) bool {
+	settings, _ := common.GetContextKeyType[dto.ChannelSettings](c, constant.ContextKeyChannelSetting)
+	return settings.StreamOnly
+}
+
+func newChannelStreamOnlyError() *types.NewAPIError {
+	return types.NewErrorWithStatusCode(
+		relaycommon.ErrChannelStreamOnly, types.ErrorCodeChannelStreamOnly, http.StatusForbidden,
+		types.ErrOptionWithSkipRetry(), types.ErrOptionWithNoRecordErrorLog(),
+	)
 }
 
 func newChannelDailySuccessLimitError() *types.NewAPIError {
@@ -781,6 +811,11 @@ func RelayTask(c *gin.Context) {
 		respondTaskError(c, taskErr)
 		return
 	}
+	// A continuation uses its original channel instead of the distributor's choice.
+	if relayInfo.LockedChannel == nil && relayInfo.ChannelSetting.StreamOnly {
+		relaycommon.WriteChannelStreamOnlyError(c, types.RelayFormatTask)
+		return
+	}
 
 	var result *relay.TaskSubmitResult
 	var taskErr *dto.TaskError
@@ -827,6 +862,14 @@ func RelayTask(c *gin.Context) {
 				}
 				break
 			}
+		}
+
+		// Locked tasks can switch to their original channel without replacing
+		// all distributor context fields.
+		if channel.GetSetting().StreamOnly {
+			taskErr = service.TaskErrorFromAPIError(newChannelStreamOnlyError())
+			taskErr.LocalError = true
+			break
 		}
 
 		reservation, reserveErr := reserveChannelDailySuccess(channel)
@@ -977,6 +1020,10 @@ func RelayTask(c *gin.Context) {
 
 // respondTaskError 统一输出 Task 错误响应（含 429 限流提示改写）
 func respondTaskError(c *gin.Context, taskErr *dto.TaskError) {
+	if errors.Is(taskErr.Error, relaycommon.ErrChannelStreamOnly) {
+		relaycommon.WriteChannelStreamOnlyError(c, types.RelayFormatTask)
+		return
+	}
 	if taskErr.StatusCode == http.StatusTooManyRequests &&
 		taskErr.Code != string(types.ErrorCodeChannelDailySuccessLimitExceeded) &&
 		taskErr.Code != string(types.ErrorCodeChannelRPMLimitExceeded) {

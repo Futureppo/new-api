@@ -3368,6 +3368,8 @@
     "显示名称字段（可选）": "Display Name Field (optional)",
     "显示设置": "Display settings",
     "显示详细错误信息": "Show detailed error information",
+    "只允许流式请求": "Allow streaming requests only",
+    "开启后，该渠道仅接受流式请求，非流式请求将直接返回 403，不支持流式的接口也将无法使用。": "When enabled, this channel returns HTTP 403 for non-streaming requests. Endpoints that do not support streaming will be unavailable.",
     "显示完整内容": "Show full content",
     "显示最新20条": "Display latest 20",
     "现在": "",

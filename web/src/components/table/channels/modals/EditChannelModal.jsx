@@ -244,6 +244,7 @@ const EditChannelModal = (props) => {
     force_format: false,
     thinking_to_content: false,
     show_error_details: false,
+    stream_only: false,
     proxy: '',
     pass_through_body_enabled: false,
     system_prompt: '',
@@ -592,6 +593,7 @@ const EditChannelModal = (props) => {
     thinking_to_content: false,
     model_mapping_full_enabled: false,
     show_error_details: false,
+    stream_only: false,
     proxy: '',
     pass_through_body_enabled: false,
     system_prompt: '',
@@ -1098,6 +1100,7 @@ const EditChannelModal = (props) => {
             parsedSettings.model_mapping_full_enabled === true;
           data.show_error_details =
             parsedSettings.show_error_details === true;
+          data.stream_only = parsedSettings.stream_only === true;
           data.proxy = parsedSettings.proxy || '';
           data.pass_through_body_enabled =
             parsedSettings.pass_through_body_enabled || false;
@@ -1124,6 +1127,7 @@ const EditChannelModal = (props) => {
           data.thinking_to_content = false;
           data.model_mapping_full_enabled = false;
           data.show_error_details = false;
+          data.stream_only = false;
           data.proxy = '';
           data.pass_through_body_enabled = false;
           data.system_prompt = '';
@@ -1138,6 +1142,7 @@ const EditChannelModal = (props) => {
         data.thinking_to_content = false;
         data.model_mapping_full_enabled = false;
         data.show_error_details = false;
+        data.stream_only = false;
         data.proxy = '';
         data.pass_through_body_enabled = false;
         data.system_prompt = '';
@@ -1339,6 +1344,7 @@ const EditChannelModal = (props) => {
         thinking_to_content: data.thinking_to_content,
         model_mapping_full_enabled: data.model_mapping_full_enabled,
         show_error_details: data.show_error_details,
+        stream_only: data.stream_only,
         proxy: data.proxy,
         pass_through_body_enabled: data.pass_through_body_enabled,
         system_prompt: data.system_prompt,
@@ -1809,6 +1815,7 @@ const EditChannelModal = (props) => {
       thinking_to_content: false,
       model_mapping_full_enabled: false,
       show_error_details: false,
+      stream_only: false,
       proxy: '',
       pass_through_body_enabled: false,
       system_prompt: '',
@@ -2227,6 +2234,7 @@ const EditChannelModal = (props) => {
       model_mapping_full_enabled:
         localInputs.model_mapping_full_enabled === true,
       show_error_details: localInputs.show_error_details === true,
+      stream_only: localInputs.stream_only === true,
       proxy: localInputs.proxy || '',
       pass_through_body_enabled: localInputs.pass_through_body_enabled || false,
       system_prompt: localInputs.system_prompt || '',
@@ -2447,6 +2455,7 @@ const EditChannelModal = (props) => {
     delete localInputs.keyword_redirect_enabled;
     delete localInputs.keyword_redirect_rules;
     delete localInputs.show_error_details;
+    delete localInputs.stream_only;
     delete localInputs.proxy;
     delete localInputs.pass_through_body_enabled;
     delete localInputs.system_prompt;
@@ -3324,6 +3333,19 @@ const EditChannelModal = (props) => {
                       />
                     </Col>
                   </Row>
+
+                  <Form.Switch
+                    field='stream_only'
+                    label={t('只允许流式请求')}
+                    checkedText={t('开')}
+                    uncheckedText={t('关')}
+                    onChange={(value) =>
+                      handleChannelSettingsChange('stream_only', value)
+                    }
+                    extraText={t(
+                      '开启后，该渠道仅接受流式请求，非流式请求将直接返回 403，不支持流式的接口也将无法使用。',
+                    )}
+                  />
 
                   <div className='mt-4 mb-2 text-sm font-medium text-gray-700'>
                     {t('RPM 动态保护')}

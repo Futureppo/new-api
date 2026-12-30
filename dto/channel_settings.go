@@ -30,6 +30,7 @@ type ChannelSettings struct {
 	ThinkingToContent       bool                            `json:"thinking_to_content,omitempty"`
 	ModelMappingFullEnabled bool                            `json:"model_mapping_full_enabled,omitempty"`
 	ShowErrorDetails        bool                            `json:"show_error_details,omitempty"`
+	StreamOnly              bool                            `json:"stream_only,omitempty"`
 	Proxy                   string                          `json:"proxy"`
 	PassThroughBodyEnabled  bool                            `json:"pass_through_body_enabled,omitempty"`
 	SystemPrompt            string                          `json:"system_prompt,omitempty"`
