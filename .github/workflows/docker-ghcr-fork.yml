@@ -19,11 +19,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Build and check linux/amd64
+      - name: Build and check linux/amd64 and linux/arm64
         run: bash .github/scripts/build-ghcr.sh "ci-${GITHUB_SHA::12}"
 
   publish:
-    name: Publish linux/amd64
+    name: Publish linux/amd64 and linux/arm64
     if: github.repository == 'Futureppo/new-api' && github.event_name == 'push' && github.event.created && !github.event.deleted
     runs-on: [self-hosted, Linux, X64, gha-ci]
     timeout-minutes: 60
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Build and check linux/amd64
+      - name: Build and check linux/amd64 and linux/arm64
         id: build
         run: |
           version="custom-$(date +'%Y%m%d')-${GITHUB_SHA::7}"
@@ -56,9 +56,16 @@ jobs:
           DOCKER_CONFIG=$(mktemp -d)
           trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for tag in "$VERSION-amd64" latest-amd64 "$VERSION" latest; do
+          for tag in "$VERSION" latest; do
+            for arch in amd64 arm64; do
+              gha-egress
+              docker image tag "local/new-api:$GITHUB_SHA" "$image:$tag-$arch"
+              docker image push --platform "linux/$arch" "$image:$tag-$arch"
+            done
             gha-egress
             docker image tag "local/new-api:$GITHUB_SHA" "$image:$tag"
             docker image push "$image:$tag"
+            docker buildx imagetools inspect --raw "$image:$tag" | jq -e '
+              [.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]'
             docker buildx imagetools inspect "$image:$tag" >> "$GITHUB_STEP_SUMMARY"
           done

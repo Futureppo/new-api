@@ -137,4 +137,4 @@ When working on tiered/dynamic billing (expression-based pricing), you MUST read
 
 ### Rule 8: Releases for Futureppo/new-api
 
-在 Futureppo/new-api 发布新版本时，只通过 `docker-ghcr-fork.yml` 构建并推送 GHCR 的 `linux/amd64` Docker 镜像。保持独立二进制、Electron 和其他架构的发布工作流停用。推送标签前核对生效的发布工作流，发布后核对镜像标签和平台。
+在 Futureppo/new-api 发布新版本时，只通过 `docker-ghcr-fork.yml` 在自托管 Runner 上构建 GHCR 镜像。版本标签和 `latest` 共用 `linux/amd64`、`linux/arm64` 双架构清单，并保留对应的单架构标签。手动触发仅执行构建和验证。保持独立二进制、Electron 和其他发布工作流停用。推送标签前核对生效的发布工作流，发布后核对镜像标签和平台。
