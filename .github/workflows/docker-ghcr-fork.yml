@@ -39,7 +39,7 @@ jobs:
         id: build
         run: |
           version="custom-$(date +'%Y%m%d')-${GITHUB_SHA::7}"
-          if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
             version="$GITHUB_REF_NAME"
           fi
           bash .github/scripts/build-ghcr.sh "$version"
